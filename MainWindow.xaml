@@ -12,7 +12,8 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="WindowRoot" Loaded="WindowRoot_Loaded" KeyDown="WindowRoot_KeyDown">
+    <Grid x:Name="WindowRoot" Loaded="WindowRoot_Loaded" KeyDown="WindowRoot_KeyDown"
+          PreviewKeyDown="WindowRoot_PreviewKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition x:Name="TitleBarRow" Height="48" />
             <RowDefinition Height="*" />

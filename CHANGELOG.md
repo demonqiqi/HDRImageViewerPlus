@@ -1,5 +1,11 @@
 # Changelog
 
+## Plus 1.0.1
+
+基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
+
+- 修复看图时点击工具栏按钮后，回车会再次触发按钮的问题。启用「回车键切换全屏」后，回车优先切换全屏，输入框、打开的菜单和对话框仍可正常确认。
+
 ## Plus 1.0.0
 
 基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。

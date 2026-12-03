@@ -1707,15 +1707,6 @@ public sealed partial class HomePage : Page
                     e.Handled = true;
                     await CopyCurrentImageAsync();
                     break;
-                case VirtualKey.Enter when _settings.EnterFullScreenEnabled && ViewModel.HasImage
-                    && !isControlDown && !isShiftDown && !isAltDown && !isSliderOrComboFocused
-                    && !HasEnterKeyAction(focused):
-                    e.Handled = true;
-                    if (!e.KeyStatus.WasKeyDown)
-                    {
-                        FullScreen_Click(this, new RoutedEventArgs());
-                    }
-                    break;
                 case VirtualKey.Enter when isAltDown && !isControlDown && !isTextInputFocused && ViewModel.HasImage:
                     ToggleCurrentFileInfo();
                     e.Handled = true;
@@ -1840,18 +1831,27 @@ public sealed partial class HomePage : Page
         return false;
     }
 
-    private static bool HasEnterKeyAction(DependencyObject? focused)
+    internal void HandleFullScreenEnter(Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
-        for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        if (e.Handled || _isShutDown || !_settings.EnterFullScreenEnabled || !ViewModel.HasImage || XamlRoot is null
+            || IsKeyDown(VirtualKey.Control) || IsKeyDown(VirtualKey.Shift) || IsKeyDown(VirtualKey.Menu))
         {
-            if (current is ButtonBase or ToggleSwitch or SelectorBarItem or ListViewItem or GridViewItem
-                or NavigationViewItem or MenuFlyoutItemBase or Expander)
-            {
-                return true;
-            }
+            return;
         }
 
-        return false;
+        var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+        if (IsInsideContentDialog(focused) || IsTextInputControlFocused(focused)
+            || VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.IsLightDismissEnabled || popup.Child is ContentDialog))
+        {
+            return;
+        }
+
+        // Consume Enter before the previously focused button can invoke itself.
+        e.Handled = true;
+        if (!e.KeyStatus.WasKeyDown)
+        {
+            FullScreen_Click(this, new RoutedEventArgs());
+        }
     }
 
     private static bool IsInteractiveButtonOrToggleFocused(DependencyObject? focused)

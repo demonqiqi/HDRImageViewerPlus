@@ -139,6 +139,14 @@ public sealed partial class MainWindow : Window
 
     private void ViewerCommandsHost_SizeChanged(object sender, SizeChangedEventArgs e) => AppTitleBar.RecomputeDragRegions();
 
+    private void WindowRoot_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (ViewerPage.Visibility == Visibility.Visible && e.Key == Windows.System.VirtualKey.Enter)
+        {
+            ViewerPage.HandleFullScreenEnter(e);
+        }
+    }
+
     private void WindowRoot_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
         if (ViewerPage.Visibility == Visibility.Visible)
