@@ -118,7 +118,7 @@ dotnet run --project .\HdrImageViewer.csproj -p:Platform=x64 --no-build
 .\eng\publish-portable.ps1 -Version 1.0.2 -Platform x64
 ```
 
-本地最新版使用 `artifacts/portable/win-x64`。新版打包后，上一个版本移至 `artifacts/portable/<旧版本号>/win-x64`。各版本的 ZIP 保存在 `artifacts`。
+本地只解压最新版到 `artifacts/portable/win-x64`。更新时先确认旧版已保存为 ZIP，再替换该目录。各版本的 ZIP 和 SHA-256 校验文件保存在 `artifacts`。
 
 推送 `plus-v<版本>` 标签时，GitHub Actions 从该标签构建 x64 便携包，提取对应的更新记录，并上传 ZIP 和 SHA-256 校验文件。
 

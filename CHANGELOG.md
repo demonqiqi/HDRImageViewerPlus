@@ -5,7 +5,7 @@
 基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
 
 - 双击切到 100% 时，以鼠标点击处为缩放锚点。再双击恢复原来的比例和位置。
-- 本地最新版固定在 `artifacts/portable/win-x64`，旧版按版本号归档。
+- 本地最新版固定在 `artifacts/portable/win-x64`，旧版以 ZIP 保存在 `artifacts`。
 
 ## Plus 1.0.1
 

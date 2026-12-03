@@ -37,17 +37,61 @@ function Assert-RegularDirectory([string]$Path) {
     }
 }
 
-function Get-VersionArchivePath([string]$ArchiveVersion) {
-    $versionDir = Join-Path $portableDir $ArchiveVersion
-    New-Item -ItemType Directory -Force -Path $versionDir | Out-Null
-    Assert-RegularDirectory $versionDir
-    $archive = Join-Path $versionDir $platformDirName
-    if (Test-Path -LiteralPath $archive) {
-        $archive = Join-Path $versionDir "$platformDirName-$(Get-Date -Format 'yyyyMMdd-HHmmssfff')"
+function Test-ZipContainsDirectory([string]$ZipPath, [string]$Directory) {
+    $archive = [IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try {
+        $entries = @{}
+        foreach ($entry in $archive.Entries) {
+            $entries[$entry.FullName.Replace('\', '/')] = $entry
+        }
+        foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -Force -File) {
+            $relativePath = $file.FullName.Substring($Directory.Length + 1).Replace('\', '/')
+            $entry = $entries[$relativePath]
+            if ($null -eq $entry -or $entry.Length -ne $file.Length) { return $false }
+            $stream = $entry.Open()
+            try {
+                if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                    return $false
+                }
+            }
+            finally {
+                $stream.Dispose()
+            }
+        }
+        return $true
     }
-    return $archive
+    finally {
+        $archive.Dispose()
+    }
 }
 
+function New-PortableZip([string]$Directory, [string]$ZipPath) {
+    [IO.Compression.ZipFile]::CreateFromDirectory($Directory, $ZipPath)
+    $hash = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path $ZipPath -Leaf)" | Set-Content -LiteralPath "$ZipPath.sha256" -Encoding ascii
+}
+
+function Save-PreviousPortableZip([string]$PreviousVersion, [string]$ReplacementZip) {
+    $archiveName = "HDRImageViewerPlus-$PreviousVersion-win-$Platform-portable.zip"
+    $archivePath = Join-Path $artifactsDir $archiveName
+    $zipToCheck = if ($ReplacementZip) { $ReplacementZip } else { $archivePath }
+    if (Test-Path -LiteralPath $zipToCheck) {
+        try {
+            if (Test-ZipContainsDirectory $zipToCheck $currentDir) { return }
+        }
+        catch {
+            Write-Warning "Could not read '$zipToCheck'. Saving a new archive of the existing files."
+        }
+        $archiveName = "HDRImageViewerPlus-$PreviousVersion-win-$Platform-portable-$(Get-Date -Format 'yyyyMMdd-HHmmssfff').zip"
+        $archivePath = Join-Path $artifactsDir $archiveName
+    }
+    $stagedArchive = Join-Path $stageDir $archiveName
+    New-PortableZip $currentDir $stagedArchive
+    Move-Item -LiteralPath $stagedArchive -Destination $archivePath
+    Move-Item -LiteralPath "$stagedArchive.sha256" -Destination "$archivePath.sha256"
+}
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force -Path $artifactsDir | Out-Null
 Assert-RegularDirectory $artifactsDir
 New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
@@ -113,13 +157,11 @@ try {
 
     $zipName = "HDRImageViewerPlus-$Version-win-$Platform-portable.zip"
     $stagedZip = Join-Path $stageDir $zipName
-    Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $stagedZip -CompressionLevel Optimal
-    $hash = (Get-FileHash -LiteralPath $stagedZip -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $zipName" | Set-Content -LiteralPath "$stagedZip.sha256" -Encoding ascii
+    New-PortableZip $publishDir $stagedZip
 
-    # Build and package before moving the currently usable directory.
+    # Keep the expanded copy available until the new build and the previous ZIP are ready.
     $previousDir = $null
-    $destination = $currentDir
+    $replaceCurrent = $true
     Assert-RegularDirectory $stageDir
     Assert-RegularDirectory $publishDir
     if (Test-Path -LiteralPath $currentDir) {
@@ -130,15 +172,19 @@ try {
         }
         $currentVersion = $Matches[1]
         if ([version]$currentVersion -gt [version]$Version) {
-            $destination = Get-VersionArchivePath $Version
+            $replaceCurrent = $false
         }
         else {
-            $previousDir = Get-VersionArchivePath $currentVersion
+            $replacementZip = if ($currentVersion -eq $Version) { $stagedZip }
+            Save-PreviousPortableZip $currentVersion $replacementZip
+            $previousDir = Join-Path $stageDir 'previous'
             [IO.Directory]::Move($currentDir, $previousDir)
         }
     }
     try {
-        [IO.Directory]::Move($publishDir, $destination)
+        if ($replaceCurrent) {
+            [IO.Directory]::Move($publishDir, $currentDir)
+        }
     }
     catch {
         if ($null -ne $previousDir -and !(Test-Path -LiteralPath $currentDir)) {
@@ -154,7 +200,7 @@ try {
     $zipSize = [math]::Round((Get-Item $zip).Length / 1MB, 1)
     Write-Host ''
     Write-Host "Portable zip: $zip"
-    Write-Host "Portable files: $destination"
+    Write-Host "Latest portable files: $currentDir"
     Write-Host "Size: $zipSize MB"
 
     if ($env:GITHUB_OUTPUT) {
