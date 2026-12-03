@@ -17,7 +17,7 @@ $publishDir = Join-Path $artifactsDir "portable\win-$Platform"
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$project = Get-Content -Raw -Path $csproj
-    $Version = $project.Project.PropertyGroup.Version | Select-Object -First 1
+    $Version = $project.SelectSingleNode('//PropertyGroup[Product="HDR Image Viewer+"]/Version').InnerText
 }
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -30,7 +30,7 @@ Remove-Item -LiteralPath $publishDir -Recurse -Force -ErrorAction SilentlyContin
 Push-Location $repo
 try {
     Write-Host "== Restore =="
-    dotnet restore $csproj -p:Platform=$Platform
+    dotnet restore $csproj -p:Platform=$Platform -p:PortableBuild=true
     if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed (exit $LASTEXITCODE)" }
 
     if (-not $SkipTests) {
@@ -84,9 +84,12 @@ try {
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $publishDir 'LICENSE') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $publishDir 'THIRD_PARTY_NOTICES.md') -Force
 
-    $zip = Join-Path $artifactsDir "HdrImageViewer-$Version-win-$Platform-portable.zip"
+    $zip = Join-Path $artifactsDir "HDRImageViewerPlus-$Version-win-$Platform-portable.zip"
     Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
     Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zip -CompressionLevel Optimal -Force
+
+    $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path $zip -Leaf)" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
 
     $zipSize = [math]::Round((Get-Item $zip).Length / 1MB, 1)
     Write-Host ''

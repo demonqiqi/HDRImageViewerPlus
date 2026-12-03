@@ -1,5 +1,13 @@
 # Changelog
 
+## Plus 1.0.0
+
+基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
+
+- 双击查看原始大小，再次双击恢复之前的缩放比例和画面位置。
+- 按 Enter 进入或退出全屏。两个交互开关都可在设置中单独调整。
+- 右栏首次展开文件和 EXIF，之后记住五个详情分组的展开状态。
+
 ## 1.0.49.0 - 2026-11-24
 
 - Added a luminance heatmap with a localized, eight-band nit legend. The overlay uses the same displayed luminance as the pixel probe, including for HDR, SDR and gain-map images.

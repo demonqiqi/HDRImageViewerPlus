@@ -7,7 +7,7 @@ internal static class FallbackResources
     private static readonly Dictionary<string, string> s_strings = new(StringComparer.OrdinalIgnoreCase)
     {
         ["AboutAdobeNotice.Text"] = "本产品包含 Adobe 授权的 Gain Map 技术。",
-        ["AboutAppName.Text"] = "HDR 图片查看器",
+        ["AboutAppName.Text"] = "HDR 图片查看器+",
         ["AboutDescription.Text"] = "基于 WinUI 3 和 DirectX HDR 渲染表面的图片查看器，支持 gain map 与单层 HDR 图片的独立解码和映射。",
         ["AboutNavigationItem.Content"] = "关于",
         ["AboutPageTitle.Text"] = "关于",
@@ -34,8 +34,8 @@ internal static class FallbackResources
         ["AnalysisSplitScreenText.Text"] = "分屏对比",
         ["AnalysisSplitScreenToolTip"] = "左侧 SDR，右侧 HDR；拖动图片分界线调整比例",
         ["AnalysisSummary.Text"] = "点击刷新，分析当前画面",
-        ["AppTitle"] = "HDR 图片查看器",
-        ["AppTitleBar.Title"] = "HDR 图片查看器",
+        ["AppTitle"] = "HDR 图片查看器+",
+        ["AppTitleBar.Title"] = "HDR 图片查看器+",
         ["AppxManifestDescription"] = "基于 WinUI 3 和 DirectX HDR 渲染表面的图片查看器",
         ["AppxManifestDisplayName"] = "HDR 图片查看器",
         ["AppxManifestFileTypeHdrImage"] = "HDR 图片",
@@ -318,6 +318,8 @@ internal static class FallbackResources
         ["SettingsToggleOff"] = "关闭",
         ["SettingsToggleOn"] = "开启",
         ["SettingsTouchDescription"] = "使用触摸板或触屏的捏合手势缩放图片。",
+        ["SettingsDoubleClickActualSize.Header"] = "双击查看原始大小",
+        ["SettingsEnterFullScreen.Header"] = "回车键切换全屏",
         ["SettingsTouchpadGesturesToggle.Header"] = "触摸板 / 触控缩放",
         ["SettingsWheelDescription"] = "选择滚轮的看图操作；按住 Ctrl 时始终缩放。",
         ["StatusCopyImageFailedFormat"] = "复制图片失败: {0}: {1}",

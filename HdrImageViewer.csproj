@@ -149,9 +149,8 @@
   <!--
     Portable / green-zip publish mode. Opt in by passing
     -p:PortableBuild=true to dotnet publish. Produces an unpackaged
-    framework-dependent .exe that double-clicks to launch once the
-    consumer has .NET 10 Desktop Runtime + Windows App Runtime 2.5
-    installed.
+    Plus executable with the .NET runtime bundled. Windows App Runtime
+    2.5 (x64) is supplied by the system.
 
     Self-contained Windows App SDK publishes can copy OS-component DLLs
     that are newer than the consumer's Windows build. Framework-dependent
@@ -161,7 +160,9 @@
   <PropertyGroup Condition="'$(PortableBuild)' == 'true'">
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
-    <SelfContained>false</SelfContained>
+    <SelfContained>true</SelfContained>
+    <Version>1.0.0</Version>
+    <Product>HDR Image Viewer+</Product>
     <EnableMsixTooling>false</EnableMsixTooling>
     <AppxPackage>false</AppxPackage>
     <GenerateAppxPackageOnBuild>false</GenerateAppxPackageOnBuild>

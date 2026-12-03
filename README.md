@@ -1,4 +1,12 @@
-# HDR Image Viewer
+# HDR Image Viewer+
+
+基于 [linyusenzz/HDRImageViewer](https://github.com/linyusenzz/HDRImageViewer) 的轻量增强版。Plus 1.0.0 的上游基线是 v1.0.49。
+
+- **双击查看原始大小**。双击查看点击处的 100% 原始像素，再次双击恢复原来的比例和位置。
+- **回车键切换全屏**。看图时按 Enter 进入或退出全屏。这两个开关均位于「设置 → 交互」，默认开启。
+- **记住详情分组**。初次展开文件和 EXIF。调整后，下次启动会恢复各组的状态。
+
+[Plus 发布页](https://github.com/demonqiqi/HDRImageViewerPlus/releases) · [更新记录](CHANGELOG.md)
 
 HDR Image Viewer 是一个面向 Windows 的 WinUI 3 图片查看器，重点支持 HDR 静态图片、gain map 图片和常见 HDR 容器的探测/预览。项目仍在快速开发中，当前目标是把 Ultra HDR、HEIF/AVIF、JPEG XL、OpenEXR 等格式的打开、显示、裁剪和导出流程逐步做完整。
 
@@ -32,15 +40,7 @@ HDR Image Viewer 是一个面向 Windows 的 WinUI 3 图片查看器，重点支
 
 ## 安装
 
-推荐普通用户从 Microsoft Store 安装。Store 版本由 Microsoft 签名，Windows 会处理安装、证书和更新。
-
-GitHub Releases 会提供 portable zip，适合高级用户、测试用户或需要独立目录运行的用户：
-
-1. 下载 `HdrImageViewer-<version>-win-x64-portable.zip`。
-2. 解压到普通目录，例如 `C:\Apps\HdrImageViewer`。
-3. 运行 `HdrImageViewer.exe`。
-
-portable zip 需要 x64 版 .NET 10 Desktop Runtime 和 Windows App Runtime 2.5，不需要安装证书。因为 GitHub build 未签名，Windows 可能显示 SmartScreen 提示。
+从 Plus 发布页下载 `HDRImageViewerPlus-<version>-win-x64-portable.zip`，将整个 ZIP 解压到独立文件夹，运行 `HdrImageViewer.exe`。包内附带 .NET 运行时，系统需要 x64 Windows App Runtime 2.5。此构建使用未签名的可执行文件，Windows 可能显示 SmartScreen 信誉提示。发布附件提供 ZIP 的 SHA-256。
 
 ## 可选格式工具
 
@@ -115,10 +115,10 @@ dotnet run --project .\HdrImageViewer.csproj -p:Platform=x64 --no-build
 生成本地 portable zip：
 
 ```powershell
-.\eng\publish-portable.ps1 -Version 1.0.49.0 -Platform x64
+.\eng\publish-portable.ps1 -Version 1.0.0 -Platform x64
 ```
 
-`.github/workflows/release-portable.yml` 会在推送 `v*` tag 时运行同一套脚本，并把 `artifacts/HdrImageViewer-<version>-win-x64-portable.zip` 上传到 GitHub Release。可以设置仓库变量 `STORE_URL`，让 Release notes 自动包含 Microsoft Store 链接。
+推送 `plus-v<版本>` 标签时，GitHub Actions 从该标签构建 x64 便携包，提取对应的更新记录，并上传 ZIP 和 SHA-256 校验文件。
 
 ## 路线图
 

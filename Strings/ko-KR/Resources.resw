@@ -59,10 +59,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppTitle" xml:space="preserve">
-    <value>HDR 이미지 뷰어</value>
+    <value>HDR 이미지 뷰어+</value>
   </data>
   <data name="AppTitleBar.Title" xml:space="preserve">
-    <value>HDR 이미지 뷰어</value>
+    <value>HDR 이미지 뷰어+</value>
   </data>
   <data name="NavViewer" xml:space="preserve">
     <value>뷰어</value>
@@ -83,7 +83,7 @@
     <value>정보</value>
   </data>
   <data name="AboutAppName.Text" xml:space="preserve">
-    <value>HDR 이미지 뷰어</value>
+    <value>HDR 이미지 뷰어+</value>
   </data>
   <data name="AboutVersionLoading" xml:space="preserve">
     <value>버전: 로드 중...</value>
