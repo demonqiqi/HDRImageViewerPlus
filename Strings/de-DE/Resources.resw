@@ -1398,4 +1398,10 @@ Dunkel gefiltert {3} · Ohne gültige Koordinaten {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Beim Betrachten eines Fotos mit der Eingabetaste das Vollbild öffnen oder verlassen.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Originalgröße per Doppelklick</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Ein Doppelklick zeigt die angeklickte Stelle bei 100 %. Erneut doppelklicken, um zur vorherigen Ansicht zurückzukehren.</value>
+  </data>
 </root>

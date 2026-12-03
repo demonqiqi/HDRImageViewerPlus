@@ -1398,4 +1398,10 @@ Ciemne odfiltrowane {3} · Bez prawidłowych współrzędnych {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Podczas oglądania zdjęcia naciśnij Enter, aby włączyć lub wyłączyć pełny ekran.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Podwójne kliknięcie pokazuje rzeczywisty rozmiar</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Kliknij zdjęcie dwukrotnie, aby obejrzeć wskazane miejsce w skali 100%. Kliknij ponownie dwukrotnie, aby wrócić do poprzedniego widoku.</value>
+  </data>
 </root>

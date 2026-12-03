@@ -89,6 +89,11 @@
                     <ToggleSwitch x:Name="EnterFullScreenToggle" AutomationProperties.AutomationId="EnterFullScreenToggle"
                         Toggled="EnterFullScreenToggle_Toggled" />
                 </controls:SettingsCard>
+                <controls:SettingsCard x:Uid="SettingsDoubleClickActualSize" Padding="16,12" MinHeight="72">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE71E;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="DoubleClickActualSizeToggle" AutomationProperties.AutomationId="DoubleClickActualSizeToggle"
+                        Toggled="DoubleClickActualSizeToggle_Toggled" />
+                </controls:SettingsCard>
                 <controls:SettingsCard x:Name="TouchCard" x:Uid="SettingsTouchpadGesturesToggle" Padding="16,12" MinHeight="72">
                     <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7C9;" /></controls:SettingsCard.HeaderIcon>
                     <ToggleSwitch

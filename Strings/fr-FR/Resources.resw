@@ -1398,4 +1398,10 @@ Sombres filtrés {3} · Sans coordonnées valides {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Appuyez sur Entrée en regardant une photo pour activer ou quitter le plein écran.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Double-cliquer pour afficher la taille réelle</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Double-cliquez sur la photo pour voir ce point à 100 %. Double-cliquez à nouveau pour revenir à la vue précédente.</value>
+  </data>
 </root>

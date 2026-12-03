@@ -100,6 +100,10 @@ public sealed partial class SettingsPage : Page
         EnterFullScreenToggle.OnContent = Localization.GetString("SettingsToggleOn");
         EnterFullScreenToggle.OffContent = Localization.GetString("SettingsToggleOff");
         EnterFullScreenToggle.IsOn = settings.EnterFullScreenEnabled;
+        AutomationProperties.SetName(DoubleClickActualSizeToggle, Localization.GetString("SettingsDoubleClickActualSize.Header"));
+        DoubleClickActualSizeToggle.OnContent = Localization.GetString("SettingsToggleOn");
+        DoubleClickActualSizeToggle.OffContent = Localization.GetString("SettingsToggleOff");
+        DoubleClickActualSizeToggle.IsOn = settings.DoubleClickActualSizeEnabled;
         TouchpadGesturesToggle.IsOn = settings.TouchpadGesturesEnabled;
         PreloadAdjacentImagesToggle.IsOn = settings.PreloadAdjacentImages;
         AdjacentPreloadRadiusBox.Value = settings.AdjacentPreloadRadius;
@@ -211,6 +215,14 @@ public sealed partial class SettingsPage : Page
         if (!_isLoadingSettings)
         {
             AppSettingsService.SetEnterFullScreenEnabled(EnterFullScreenToggle.IsOn);
+        }
+    }
+
+    private void DoubleClickActualSizeToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_isLoadingSettings)
+        {
+            AppSettingsService.SetDoubleClickActualSizeEnabled(DoubleClickActualSizeToggle.IsOn);
         }
     }
 

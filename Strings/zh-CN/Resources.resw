@@ -1398,4 +1398,10 @@
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>看图时按 Enter 进入或退出全屏。</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>双击查看原始大小</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>双击照片以 100% 查看点击处，再双击恢复之前的缩放和位置。</value>
+  </data>
 </root>

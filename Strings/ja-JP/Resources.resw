@@ -1398,4 +1398,10 @@
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>写真を表示中に Enter キーを押すと、全画面表示を開始または終了できます。</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>ダブルクリックで原寸表示</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>写真をダブルクリックすると、その位置を 100% で表示します。もう一度ダブルクリックすると元の表示に戻ります。</value>
+  </data>
 </root>

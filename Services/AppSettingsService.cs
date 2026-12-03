@@ -47,6 +47,8 @@ public sealed class AppUserSettings
 
     public bool EnterFullScreenEnabled { get; set; } = true;
 
+    public bool DoubleClickActualSizeEnabled { get; set; } = true;
+
     public bool TouchpadGesturesEnabled { get; set; } = true;
 
     public bool PreloadAdjacentImages { get; set; } = true;
@@ -127,6 +129,11 @@ public static class AppSettingsService
     public static void SetEnterFullScreenEnabled(bool enabled)
     {
         UpdateSettings(settings => settings.EnterFullScreenEnabled = enabled);
+    }
+
+    public static void SetDoubleClickActualSizeEnabled(bool enabled)
+    {
+        UpdateSettings(settings => settings.DoubleClickActualSizeEnabled = enabled);
     }
 
     public static void SetTouchpadGesturesEnabled(bool enabled)
@@ -374,6 +381,7 @@ public static class AppSettingsService
             MouseWheelBehavior = settings.MouseWheelBehavior,
             Theme = Enum.IsDefined(settings.Theme) ? settings.Theme : AppTheme.System,
             EnterFullScreenEnabled = settings.EnterFullScreenEnabled,
+            DoubleClickActualSizeEnabled = settings.DoubleClickActualSizeEnabled,
             TouchpadGesturesEnabled = settings.TouchpadGesturesEnabled,
             PreloadAdjacentImages = settings.PreloadAdjacentImages,
             AdjacentPreloadRadius = AppUserSettings.NormalizeAdjacentPreloadRadius(settings.AdjacentPreloadRadius),

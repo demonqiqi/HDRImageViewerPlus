@@ -1398,4 +1398,10 @@ Dark filtered {3} · No valid coordinates {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Press Enter while viewing a photo to enter or leave full screen.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Double-click for actual size</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Double-click a photo to inspect that point at 100%. Double-click again to restore the previous view.</value>
+  </data>
 </root>

@@ -935,6 +935,7 @@ public sealed partial class HomePage : Page
         explicitNavigationPaths = ImageNavigationContext.ResolveExplicitPaths(
             path, explicitNavigationPaths, _folderImagePaths, _currentNavigationIsExplicit, preserveNavigationList);
         if (invalidateRendererCache) _filmstripThumbnails.Invalidate(path);
+        _previousPreview = null;
         var imageLoad = _imageLoads.Begin();
         var cancellationToken = imageLoad.Token;
         _zoomRenderCts?.Cancel();
@@ -1654,6 +1655,7 @@ public sealed partial class HomePage : Page
     private void AppSettingsService_SettingsChanged(object? sender, EventArgs e)
     {
         _settings = AppSettingsService.Current;
+        if (!_settings.DoubleClickActualSizeEnabled) _previousPreview = null;
         ApplyViewerSettings();
         QueueAdjacentPreloads();
         _ = ApplyHdrPreviewOverrideAsync();
@@ -1960,8 +1962,12 @@ public sealed partial class HomePage : Page
         _panStartPointerPosition = point.Position;
         _panStartScrollOffsetX = _layoutScrollX ?? ImageScroller.HorizontalOffset;
         _panStartScrollOffsetY = _layoutScrollY ?? ImageScroller.VerticalOffset;
-        PreviewSurface.CapturePointer(e.Pointer);
-        e.Handled = true;
+        // Leave clicks on the image available to the native double-tap recognizer.
+        if (!_settings.DoubleClickActualSizeEnabled)
+        {
+            PreviewSurface.CapturePointer(e.Pointer);
+            e.Handled = true;
+        }
     }
 
     private void PreviewSurface_PointerMoved(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
@@ -1975,15 +1981,24 @@ public sealed partial class HomePage : Page
         }
 
         var point = e.GetCurrentPoint(PreviewSurface);
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            EndPan(e);
+            return;
+        }
+
         var deltaX = _panStartPointerPosition.X - point.Position.X;
         var deltaY = _panStartPointerPosition.Y - point.Position.Y;
         if (!_panHasMoved
             && (Math.Abs(deltaX) < PanMoveThreshold && Math.Abs(deltaY) < PanMoveThreshold))
         {
-            e.Handled = true;
             return;
         }
 
+        if (!_panHasMoved && _settings.DoubleClickActualSizeEnabled)
+        {
+            PreviewSurface.CapturePointer(e.Pointer);
+        }
         _panHasMoved = true;
         var maxScrollX = Math.Max(0.0, ImageViewport.Width - PreviewSurface.ActualWidth);
         var maxScrollY = Math.Max(0.0, ImageViewport.Height - PreviewSurface.ActualHeight);
@@ -2007,7 +2022,7 @@ public sealed partial class HomePage : Page
 
     private void EndPan(Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (e.Pointer.PointerId != _panPointerId)
+        if (!_isPanning || e.Pointer.PointerId != _panPointerId)
         {
             return;
         }
@@ -2021,7 +2036,7 @@ public sealed partial class HomePage : Page
             _ = PresentViewportAsync(_lifetimeToken);
         }
 
-        e.Handled = true;
+        e.Handled = hadMoved || !_settings.DoubleClickActualSizeEnabled;
     }
 
     private bool CanPanImage()
@@ -2084,11 +2099,11 @@ public sealed partial class HomePage : Page
 
     private Task ApplyActualSizeAsync() => ApplyZoomPercentageAsync(100);
 
-    private async Task ApplyZoomPercentageAsync(double percentage, bool debounce = false)
+    private async Task<bool> ApplyZoomPercentageAsync(double percentage, bool debounce = false, PreviewAnchor? anchor = null)
     {
         if (!ViewModel.HasImage)
         {
-            return;
+            return false;
         }
 
         _actualSizeCts?.Cancel();
@@ -2100,7 +2115,7 @@ public sealed partial class HomePage : Page
         {
             if (debounce) await Task.Delay(180, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(document, _currentDocument)) return;
+            if (!ReferenceEquals(document, _currentDocument)) return false;
 
             if (document is not null && !HasCurrentFullResolutionLoaded(document)
                 && HdrSwapChainHost.Visibility == Visibility.Visible)
@@ -2111,7 +2126,7 @@ public sealed partial class HomePage : Page
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(document, _currentDocument))
                 {
-                    return;
+                    return false;
                 }
                 _fullResolutionDocument = document;
                 _fullResolutionDeviceGeneration = _renderer.DeviceGeneration;
@@ -2126,19 +2141,22 @@ public sealed partial class HomePage : Page
             {
                 var original = await PrepareSdrFallbackImageAsync(document.Path, 0, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!ReferenceEquals(document, _currentDocument)) return;
+                if (!ReferenceEquals(document, _currentDocument)) return false;
                 CommitSdrFallbackImage(original);
             }
             UpdateViewerStatus();
-            AnimateZoomTo(CalculateActualSizeZoomScale() * percentage / 100);
+            AnimateZoomTo(CalculateActualSizeZoomScale() * percentage / 100, anchor: anchor);
             cancellationToken.ThrowIfCancellationRequested();
+            return true;
         }
         catch (OperationCanceledException)
         {
+            return false;
         }
         catch (Exception ex)
         {
             ViewModel.UpdateRenderStatus(Localization.GetString("StatusLoadingFullResolutionFailedFormat", ex.GetType().Name, ex.Message));
+            return false;
         }
         finally
         {
@@ -2165,7 +2183,7 @@ public sealed partial class HomePage : Page
         AnimateZoomTo(fill ? fillSize.Width / fitSize.Width : 1, fit: !fill, fill: fill);
     }
 
-    private void AnimateZoomTo(double target, bool fit = false, bool fill = false)
+    private void AnimateZoomTo(double target, bool fit = false, bool fill = false, PreviewAnchor? anchor = null)
     {
         CommitNativeZoom();
         if (!ViewModel.HasImage || ImageSurface.Height <= 0 || PreviewSurface.ActualWidth <= 0 || PreviewSurface.ActualHeight <= 0) return;
@@ -2179,7 +2197,14 @@ public sealed partial class HomePage : Page
         _zoomTargetFit = fit;
         _zoomTargetFill = fill;
         _targetZoomScale = target;
-        StartZoomAnimation(hasAnchor, x, y, viewportX, viewportY);
+        if (anchor is { } point)
+        {
+            StartZoomAnimation(true, point.X, point.Y, PreviewSurface.ActualWidth / 2, PreviewSurface.ActualHeight / 2, exactAnchor: true);
+        }
+        else
+        {
+            StartZoomAnimation(hasAnchor, x, y, viewportX, viewportY);
+        }
     }
 
     private void CropButton_Click(object sender, RoutedEventArgs e)
@@ -2366,8 +2391,10 @@ public sealed partial class HomePage : Page
         double anchorX,
         double anchorY,
         double anchorViewportX,
-        double anchorViewportY)
+        double anchorViewportY,
+        bool exactAnchor = false)
     {
+        _exactZoomAnchor = exactAnchor;
         _hasZoomAnimationAnchor = hasAnchor;
         _zoomAnimationAnchorX = anchorX;
         _zoomAnimationAnchorY = anchorY;
@@ -2447,13 +2474,11 @@ public sealed partial class HomePage : Page
         var anchorY = _zoomAnimationAnchorY;
         var anchorViewportX = _zoomAnimationViewportX;
         var anchorViewportY = _zoomAnimationViewportY;
-        NormalizeAnchorForTargetSize(
-            ref anchorX,
-            ref anchorY,
-            ref anchorViewportX,
-            ref anchorViewportY,
-            targetWidth,
-            targetHeight);
+        if (!_exactZoomAnchor)
+        {
+            NormalizeAnchorForTargetSize(ref anchorX, ref anchorY, ref anchorViewportX, ref anchorViewportY,
+                targetWidth, targetHeight);
+        }
 
         _isZoomCommitInProgress = true;
         _suppressSwapChainSizeChangedForZoom = true;

@@ -1398,4 +1398,10 @@ Escuros filtrados {3} · Sem coordenadas válidas {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Ao visualizar uma foto, pressione Enter para entrar ou sair da tela cheia.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Clique duas vezes para ver o tamanho real</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Clique duas vezes na foto para ver o ponto a 100%. Repita para restaurar a visualização anterior.</value>
+  </data>
 </root>

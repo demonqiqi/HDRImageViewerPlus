@@ -1398,4 +1398,10 @@
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>При просмотре фото нажмите Enter для входа в полноэкранный режим или выхода из него.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Исходный размер по двойному щелчку</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Дважды щёлкните по фото, чтобы посмотреть эту точку в масштабе 100 %. Повторите двойной щелчок, чтобы вернуть прежний вид.</value>
+  </data>
 </root>

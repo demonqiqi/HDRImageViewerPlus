@@ -1398,4 +1398,10 @@ Scuri filtrati {3} · Senza coordinate valide {4}</value>
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>Premi Invio mentre visualizzi una foto per entrare o uscire dallo schermo intero.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>Doppio clic per le dimensioni reali</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>Fai doppio clic sulla foto per vedere il punto al 100%. Ripeti per tornare alla vista precedente.</value>
+  </data>
 </root>

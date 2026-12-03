@@ -204,6 +204,7 @@
                         Background="Transparent">
                         <Grid
                             x:Name="ImageSurface"
+                            DoubleTapped="ImageSurface_DoubleTapped"
                             Background="Transparent"
                             HorizontalAlignment="Center"
                             RenderTransformOrigin="0.5,0.5"

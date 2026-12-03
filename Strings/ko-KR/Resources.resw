@@ -1398,4 +1398,10 @@
   <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
     <value>사진을 보는 동안 Enter 키를 눌러 전체 화면을 켜거나 끕니다.</value>
   </data>
+  <data name="SettingsDoubleClickActualSize.Header" xml:space="preserve">
+    <value>두 번 클릭하여 원본 크기로 보기</value>
+  </data>
+  <data name="SettingsDoubleClickActualSize.Description" xml:space="preserve">
+    <value>사진을 두 번 클릭하면 해당 지점을 100%로 봅니다. 다시 두 번 클릭하면 이전 보기로 돌아갑니다.</value>
+  </data>
 </root>
