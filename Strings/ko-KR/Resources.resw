@@ -1392,4 +1392,10 @@
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>GPU가 히트맵을 그릴 수 없어 원래 미리보기를 표시합니다.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Enter 키로 전체 화면 전환</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>사진을 보는 동안 Enter 키를 눌러 전체 화면을 켜거나 끕니다.</value>
+  </data>
 </root>

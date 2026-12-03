@@ -1392,4 +1392,10 @@ Dunkel gefiltert {3} · Ohne gültige Koordinaten {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>Die GPU konnte die Wärmekarte nicht zeichnen. Die ursprüngliche Vorschau wird angezeigt.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Vollbild mit der Eingabetaste umschalten</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Beim Betrachten eines Fotos mit der Eingabetaste das Vollbild öffnen oder verlassen.</value>
+  </data>
 </root>

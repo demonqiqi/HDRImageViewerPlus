@@ -1392,4 +1392,10 @@ Oscuros filtrados {3} · Sin coordenadas válidas {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>La GPU no pudo dibujar el mapa de calor. Se muestra la vista previa original.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Alternar pantalla completa con Intro</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Pulsa Intro al ver una foto para entrar o salir de la pantalla completa.</value>
+  </data>
 </root>

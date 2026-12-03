@@ -1705,6 +1705,15 @@ public sealed partial class HomePage : Page
                     e.Handled = true;
                     await CopyCurrentImageAsync();
                     break;
+                case VirtualKey.Enter when _settings.EnterFullScreenEnabled && ViewModel.HasImage
+                    && !isControlDown && !isShiftDown && !isAltDown && !isSliderOrComboFocused
+                    && !HasEnterKeyAction(focused):
+                    e.Handled = true;
+                    if (!e.KeyStatus.WasKeyDown)
+                    {
+                        FullScreen_Click(this, new RoutedEventArgs());
+                    }
+                    break;
                 case VirtualKey.Enter when isAltDown && !isControlDown && !isTextInputFocused && ViewModel.HasImage:
                     ToggleCurrentFileInfo();
                     e.Handled = true;
@@ -1821,6 +1830,20 @@ public sealed partial class HomePage : Page
         for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
         {
             if (current is Slider or ComboBox or ComboBoxItem)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasEnterKeyAction(DependencyObject? focused)
+    {
+        for (var current = focused; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is ButtonBase or ToggleSwitch or SelectorBarItem or ListViewItem or GridViewItem
+                or NavigationViewItem or MenuFlyoutItemBase or Expander)
             {
                 return true;
             }

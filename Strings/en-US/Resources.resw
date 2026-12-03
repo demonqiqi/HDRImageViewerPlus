@@ -1392,4 +1392,10 @@ Dark filtered {3} · No valid coordinates {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>The GPU could not draw the heatmap. Showing the original preview.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Toggle full screen with Enter</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Press Enter while viewing a photo to enter or leave full screen.</value>
+  </data>
 </root>

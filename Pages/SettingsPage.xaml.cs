@@ -96,6 +96,10 @@ public sealed partial class SettingsPage : Page
         }
         LanguageSelector.SelectedIndex = langIndex;
 
+        AutomationProperties.SetName(EnterFullScreenToggle, Localization.GetString("SettingsEnterFullScreen.Header"));
+        EnterFullScreenToggle.OnContent = Localization.GetString("SettingsToggleOn");
+        EnterFullScreenToggle.OffContent = Localization.GetString("SettingsToggleOff");
+        EnterFullScreenToggle.IsOn = settings.EnterFullScreenEnabled;
         TouchpadGesturesToggle.IsOn = settings.TouchpadGesturesEnabled;
         PreloadAdjacentImagesToggle.IsOn = settings.PreloadAdjacentImages;
         AdjacentPreloadRadiusBox.Value = settings.AdjacentPreloadRadius;
@@ -200,6 +204,14 @@ public sealed partial class SettingsPage : Page
             2 => AppTheme.Dark,
             _ => AppTheme.System,
         });
+    }
+
+    private void EnterFullScreenToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (!_isLoadingSettings)
+        {
+            AppSettingsService.SetEnterFullScreenEnabled(EnterFullScreenToggle.IsOn);
+        }
     }
 
     private void TouchpadGesturesToggle_Toggled(object sender, RoutedEventArgs e)

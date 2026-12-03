@@ -84,6 +84,11 @@
                         <ComboBoxItem x:Name="MouseWheelZoomItem" />
                     </ComboBox>
                 </controls:SettingsCard>
+                <controls:SettingsCard x:Uid="SettingsEnterFullScreen" Padding="16,12" MinHeight="72">
+                    <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE740;" /></controls:SettingsCard.HeaderIcon>
+                    <ToggleSwitch x:Name="EnterFullScreenToggle" AutomationProperties.AutomationId="EnterFullScreenToggle"
+                        Toggled="EnterFullScreenToggle_Toggled" />
+                </controls:SettingsCard>
                 <controls:SettingsCard x:Name="TouchCard" x:Uid="SettingsTouchpadGesturesToggle" Padding="16,12" MinHeight="72">
                     <controls:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7C9;" /></controls:SettingsCard.HeaderIcon>
                     <ToggleSwitch

@@ -1392,4 +1392,10 @@
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>GPU 无法绘制亮度热图，当前显示原始预览。</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>回车键切换全屏</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>看图时按 Enter 进入或退出全屏。</value>
+  </data>
 </root>

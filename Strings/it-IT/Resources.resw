@@ -1392,4 +1392,10 @@ Scuri filtrati {3} · Senza coordinate valide {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>La GPU non è riuscita a disegnare la mappa di calore. Viene mostrata l’anteprima originale.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Attiva o disattiva lo schermo intero con Invio</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Premi Invio mentre visualizzi una foto per entrare o uscire dallo schermo intero.</value>
+  </data>
 </root>

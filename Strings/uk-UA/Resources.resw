@@ -1392,4 +1392,10 @@
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>Не вдалося відобразити теплову карту на GPU. Показано початковий попередній перегляд.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Перемикати повноекранний режим клавішею Enter</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Під час перегляду фото натисніть Enter для входу в повноекранний режим або виходу з нього.</value>
+  </data>
 </root>

@@ -1392,4 +1392,10 @@ Sombres filtrés {3} · Sans coordonnées valides {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>Le GPU n’a pas pu afficher la carte de chaleur. L’aperçu d’origine est affiché.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Basculer en plein écran avec Entrée</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Appuyez sur Entrée en regardant une photo pour activer ou quitter le plein écran.</value>
+  </data>
 </root>

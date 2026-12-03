@@ -1392,4 +1392,10 @@ Ciemne odfiltrowane {3} · Bez prawidłowych współrzędnych {4}</value>
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>Procesor graficzny nie mógł narysować mapy cieplnej. Wyświetlany jest oryginalny podgląd.</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Przełączaj pełny ekran klawiszem Enter</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>Podczas oglądania zdjęcia naciśnij Enter, aby włączyć lub wyłączyć pełny ekran.</value>
+  </data>
 </root>

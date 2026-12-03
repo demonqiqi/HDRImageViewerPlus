@@ -1392,4 +1392,10 @@
   <data name="AnalysisLuminanceHeatmapUnavailable" xml:space="preserve">
     <value>GPU でヒートマップを描画できないため、元のプレビューを表示しています。</value>
   </data>
+  <data name="SettingsEnterFullScreen.Header" xml:space="preserve">
+    <value>Enter キーで全画面表示を切り替える</value>
+  </data>
+  <data name="SettingsEnterFullScreen.Description" xml:space="preserve">
+    <value>写真を表示中に Enter キーを押すと、全画面表示を開始または終了できます。</value>
+  </data>
 </root>
