@@ -30,7 +30,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if ($env:RELEASE_TAG -notmatch '^plus-v(\d+\.\d+\.\d+)$') { throw 'Expected plus-vX.Y.Z' }
+          if ($env:RELEASE_TAG -notmatch '^plus-v(\d+\.\d+(?:\.\d+)?)$') { throw 'Expected plus-vX.Y or plus-vX.Y.Z' }
           .\eng\publish-portable.ps1 -Version $Matches[1] -Platform x64 -SkipNative
 
       - name: Publish Plus release

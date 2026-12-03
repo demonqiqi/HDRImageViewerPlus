@@ -1,25 +1,16 @@
 # Changelog
 
-## Plus 1.0.2
+## Plus 1.0
 
-基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
+首个正式版，基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
 
-- 双击切到 100% 时，以鼠标点击处为缩放锚点。再双击恢复原来的比例和位置。
-- 本地最新版固定在 `artifacts/portable/win-x64`，旧版以 ZIP 保存在 `artifacts`。
+- **双击查看原始大小**。双击照片时，以鼠标点击处为锚点切到 100%。再次双击可恢复原来的缩放比例和画面位置。
+- **回车键切换全屏**。看图时按 Enter 进入或退出全屏。打开的菜单和对话框仍可用 Enter 确认。双击缩放和回车全屏可在「设置 → 交互」中独立开关，默认均开启。
+- **记住详情分组**。首次打开时展开「文件」和「EXIF」。手动调整后，下次启动时恢复各组的展开状态。
 
-## Plus 1.0.1
+### 安装
 
-基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
-
-- 修复看图时点击工具栏按钮后，回车会再次触发按钮的问题。启用「回车键切换全屏」后，回车优先切换全屏，输入框、打开的菜单和对话框仍可正常确认。
-
-## Plus 1.0.0
-
-基于 [HDRImageViewer v1.0.49](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v1.0.49)。
-
-- 双击查看原始大小，再次双击恢复之前的缩放比例和画面位置。
-- 按 Enter 进入或退出全屏。两个交互开关都可在设置中单独调整。
-- 右栏首次展开文件和 EXIF，之后记住五个详情分组的展开状态。
+下载 Windows x64 便携 ZIP，完整解压后运行 `HdrImageViewer.exe`。适用于 Windows 11 24H2 或更新版本，需预装 Windows App Runtime 2.5（x64）。ZIP 附有 SHA-256 校验文件。
 
 ## 1.0.49.0 - 2026-11-24
 

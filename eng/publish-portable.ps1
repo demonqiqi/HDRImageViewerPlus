@@ -18,7 +18,7 @@ $platformDirName = "win-$Platform"
 $currentDir = Join-Path $portableDir $platformDirName
 $stageDir = Join-Path $portableDir ".publish-$([Guid]::NewGuid().ToString('N'))"
 $publishDir = Join-Path $stageDir $platformDirName
-$versionPattern = '[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?'
+$versionPattern = '[0-9]+(?:\.[0-9]+){1,3}'
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$project = Get-Content -Raw -Path $csproj
@@ -26,7 +26,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 }
 
 if ($Version -notmatch "^$versionPattern\z") {
-    throw 'Expected a numeric Plus release version, for example 1.0.2.'
+    throw 'Expected a numeric Plus release version, for example 1.0.'
 }
 
 function Assert-RegularDirectory([string]$Path) {

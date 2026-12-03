@@ -1,6 +1,6 @@
 # HDR Image Viewer+
 
-基于 [linyusenzz/HDRImageViewer](https://github.com/linyusenzz/HDRImageViewer) 的轻量增强版。Plus 1.0.2 的上游基线是 v1.0.49。
+基于 [linyusenzz/HDRImageViewer](https://github.com/linyusenzz/HDRImageViewer) 的轻量增强版。Plus 1.0 的上游基线是 v1.0.49。
 
 - **双击查看原始大小**。双击查看点击处的 100% 原始像素，再次双击恢复原来的比例和位置。
 - **回车键切换全屏**。看图时按 Enter 进入或退出全屏。这两个开关均位于「设置 → 交互」，默认开启。
@@ -115,7 +115,7 @@ dotnet run --project .\HdrImageViewer.csproj -p:Platform=x64 --no-build
 生成本地 portable zip：
 
 ```powershell
-.\eng\publish-portable.ps1 -Version 1.0.2 -Platform x64
+.\eng\publish-portable.ps1 -Version 1.0 -Platform x64
 ```
 
 本地只解压最新版到 `artifacts/portable/win-x64`。更新时先确认旧版已保存为 ZIP，再替换该目录。各版本的 ZIP 和 SHA-256 校验文件保存在 `artifacts`。
