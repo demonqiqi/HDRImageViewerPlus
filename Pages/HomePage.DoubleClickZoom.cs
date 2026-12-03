@@ -1,12 +1,13 @@
 using HdrImageViewer.Presentation;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
+using Windows.Foundation;
 
 namespace HdrImageViewer.Pages;
 
 public sealed partial class HomePage
 {
-    private readonly record struct PreviewAnchor(double X, double Y);
+    private readonly record struct PreviewAnchor(double X, double Y, Point? ViewportPosition = null);
     private sealed record PreviewView(bool Fit, bool Fill, double ActualSizeRatio, PreviewAnchor Center);
 
     private PreviewView? _previousPreview;
@@ -44,12 +45,13 @@ public sealed partial class HomePage
             }
 
             if (!TryCaptureViewportAnchor(out var centerX, out var centerY, out _, out _)
-                || !TryCaptureViewportPointAnchor(e.GetPosition(PreviewSurface), out var x, out var y, out _, out _)) return;
+                || !TryCaptureViewportPointAnchor(e.GetPosition(PreviewSurface), out var x, out var y,
+                    out var viewportX, out var viewportY)) return;
 
             var snapshot = new PreviewView(_isFitZoom || _zoomTargetFit, _isFillZoom || _zoomTargetFill,
                 ImageSurface.Width / fit.Width / actualScale, new PreviewAnchor(centerX, centerY));
             _previousPreview = snapshot;
-            if (!await ApplyZoomPercentageAsync(100, anchor: new PreviewAnchor(x, y))
+            if (!await ApplyZoomPercentageAsync(100, anchor: new PreviewAnchor(x, y, new Point(viewportX, viewportY)))
                 && ReferenceEquals(_previousPreview, snapshot))
             {
                 _previousPreview = null;

@@ -2199,7 +2199,9 @@ public sealed partial class HomePage : Page
         _targetZoomScale = target;
         if (anchor is { } point)
         {
-            StartZoomAnimation(true, point.X, point.Y, PreviewSurface.ActualWidth / 2, PreviewSurface.ActualHeight / 2, exactAnchor: true);
+            var viewportPosition = point.ViewportPosition
+                ?? new Windows.Foundation.Point(PreviewSurface.ActualWidth / 2, PreviewSurface.ActualHeight / 2);
+            StartZoomAnimation(true, point.X, point.Y, viewportPosition.X, viewportPosition.Y, exactAnchor: true);
         }
         else
         {
