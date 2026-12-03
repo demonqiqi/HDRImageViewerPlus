@@ -17,6 +17,17 @@ public enum MouseWheelBehavior
     ZoomImage,
 }
 
+[Flags]
+public enum InspectorSections
+{
+    None = 0,
+    File = 1,
+    Exif = 2,
+    Hdr = 4,
+    DisplayMode = 8,
+    Diagnostics = 16,
+}
+
 public enum AppTheme
 {
     System,
@@ -41,6 +52,8 @@ public sealed class AppUserSettings
     public int AdjacentPreloadRadius { get; set; } = DefaultAdjacentPreloadRadius;
 
     public bool SkipCloudPlaceholders { get; set; } = true;
+
+    public InspectorSections ExpandedInspectorSections { get; set; } = InspectorSections.File | InspectorSections.Exif;
 
     public bool ShowInspectorPanel { get; set; } = true;
 
@@ -127,6 +140,13 @@ public static class AppSettingsService
     public static void SetSkipCloudPlaceholders(bool enabled)
     {
         UpdateSettings(settings => settings.SkipCloudPlaceholders = enabled);
+    }
+
+    internal static void SetInspectorSectionExpanded(InspectorSections section, bool expanded)
+    {
+        UpdateSettings(settings => settings.ExpandedInspectorSections = expanded
+            ? settings.ExpandedInspectorSections | section
+            : settings.ExpandedInspectorSections & ~section, notifyViewer: false);
     }
 
     public static void SetShowInspectorPanel(bool enabled)
@@ -235,7 +255,7 @@ public static class AppSettingsService
         }
     }
 
-    private static void UpdateSettings(Action<AppUserSettings> update)
+    private static void UpdateSettings(Action<AppUserSettings> update, bool notifyViewer = true)
     {
         lock (s_lock)
         {
@@ -249,7 +269,10 @@ public static class AppSettingsService
             s_saveTimer.Change(SaveDebounceMilliseconds, Timeout.Infinite);
         }
 
-        SettingsChanged?.Invoke(null, EventArgs.Empty);
+        if (notifyViewer)
+        {
+            SettingsChanged?.Invoke(null, EventArgs.Empty);
+        }
     }
 
     private static string ResolveDefaultSettingsPath()
@@ -347,6 +370,7 @@ public static class AppSettingsService
             PreloadAdjacentImages = settings.PreloadAdjacentImages,
             AdjacentPreloadRadius = AppUserSettings.NormalizeAdjacentPreloadRadius(settings.AdjacentPreloadRadius),
             SkipCloudPlaceholders = settings.SkipCloudPlaceholders,
+            ExpandedInspectorSections = settings.ExpandedInspectorSections,
             ShowInspectorPanel = settings.ShowInspectorPanel,
             ShowFilmstrip = settings.ShowFilmstrip,
             ColorGamutMappingMode = Enum.IsDefined(settings.ColorGamutMappingMode)

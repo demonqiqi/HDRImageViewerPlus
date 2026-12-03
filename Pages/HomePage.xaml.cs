@@ -182,6 +182,7 @@ public sealed partial class HomePage : Page
         _lifetimeToken = _lifetime.Token;
         InitializeComponent();
         InitializeLocalizedUI();
+        InitializeInspectorExpanders();
         _renderer.HeatmapPresentationChanged += UpdateLuminanceHeatmapControls;
         InitializeViewerChrome();
         _filmstripThumbnails = new FilmstripThumbnailController(FilmstripItems, _lifetimeToken);

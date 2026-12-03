@@ -893,8 +893,7 @@
                     <Expander
                         x:Name="FileExpander"
                         x:Uid="InspectorSectionFile"
-                        HorizontalAlignment="Stretch"
-                        IsExpanded="True">
+                        HorizontalAlignment="Stretch">
                         <StackPanel Spacing="12">
                             <TextBlock
                                 Style="{StaticResource SubtitleTextBlockStyle}"
@@ -919,8 +918,7 @@
 
                     <Expander
                         x:Name="ExifExpander"
-                        HorizontalAlignment="Stretch"
-                        IsExpanded="False">
+                        HorizontalAlignment="Stretch">
                         <TextBlock
                             IsTextSelectionEnabled="True"
                             Style="{StaticResource InspectorValueTextStyle}"
@@ -929,8 +927,7 @@
 
                     <Expander
                         x:Name="HdrInfoExpander"
-                        HorizontalAlignment="Stretch"
-                        IsExpanded="True">
+                        HorizontalAlignment="Stretch">
                         <Grid ColumnSpacing="12" RowSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="84" />
@@ -953,8 +950,7 @@
                     <Expander
                         x:Name="DisplayModeExpander"
                         x:Uid="InspectorSectionDisplayMode"
-                        HorizontalAlignment="Stretch"
-                        IsExpanded="True">
+                        HorizontalAlignment="Stretch">
                         <StackPanel Spacing="12">
                             <ComboBox
                                 x:Name="HdrPreviewModeSelector"
