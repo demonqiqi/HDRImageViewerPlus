@@ -71,4 +71,3 @@ NoGainSource|StatusGainMapCropUnavailable|{}|原文件没有支持保真裁剪�
 JpegProfile|ProfileWriteFailed|JPEG · ICC · {}|裁剪后 JPEG 颜色配置写入失败
 TiffBuffer|InvalidData|TIFF · RGBA32F · {}|浮点 TIFF 像素缓冲区无效
 TouchLabel|SettingsTouchpadGesturesToggle_Header|{}|触控缩放
-RustTitle|AppTitle|{} · Rust|

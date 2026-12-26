@@ -304,8 +304,8 @@ impl Viewer {
     pub(super) fn page_title(&self, ctx: &ViewContext<Self>) -> TitleBar {
         TitleBar::new()
             .automation_id("AppTitleBar")
-            .automation_name(tr!(AppTitle))
-            .title(tr!(AppTitle))
+            .automation_name(crate::APP_NAME)
+            .title(crate::APP_NAME)
             .is_back_button_visible(true)
             .is_back_button_enabled(true)
             .preferred_height(WindowTitleBarHeight::Tall)
@@ -343,7 +343,7 @@ impl Viewer {
                     .horizontal_alignment(HorizontalAlignment::Left)
                     .children((
                         TextBlock::new()
-                            .text(tr!(AboutAppName_Text))
+                            .text(crate::APP_NAME)
                             .font_size(20.)
                             .font_weight(FontWeight::SEMI_BOLD),
                         TextBlock::new()

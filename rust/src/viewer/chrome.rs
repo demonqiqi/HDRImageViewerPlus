@@ -487,7 +487,7 @@ impl Viewer {
             .as_ref()
             .and_then(|k| k.path.file_name())
             .map(|n| n.to_string_lossy())
-            .unwrap_or_else(|| tr!(RustTitle).into());
+            .unwrap_or_else(|| crate::APP_NAME.into());
         let window = self.window;
         // WinUI's TitleBar content presenter reserves extra space on the
         // right. Overlay the caption in the same row, outside that presenter,

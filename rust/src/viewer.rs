@@ -2965,10 +2965,10 @@ impl Component for Viewer {
             self.current
                 .as_ref()
                 .and_then(|p| p.path.file_name())
-                .map(|name| format!("{}   —   {}", name.to_string_lossy(), tr!(RustTitle)))
-                .unwrap_or_else(|| tr!(RustTitle).into())
+                .map(|name| format!("{}   —   {}", name.to_string_lossy(), crate::APP_NAME))
+                .unwrap_or_else(|| crate::APP_NAME.into())
         } else {
-            tr!(AppTitle).into()
+            crate::APP_NAME.into()
         };
         ctx.window_visuals(self.visuals.clone().theme(self.controls.prefs.theme));
         ctx.on_color_scheme(ctx.callback(Message::Scheme));

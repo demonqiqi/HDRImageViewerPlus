@@ -153,7 +153,7 @@ impl Preferences {
             .map(PathBuf::from)
             .or_else(|| {
                 std::env::var_os("LOCALAPPDATA")
-                    .map(|v| PathBuf::from(v).join("HDRImageViewer.Rust"))
+                    .map(|v| PathBuf::from(v).join(crate::APP_ID))
             })?;
         Some(dir.join("viewer.ini"))
     }

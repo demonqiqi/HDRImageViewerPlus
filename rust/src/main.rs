@@ -27,6 +27,9 @@ mod wheel;
 
 use windows_reactor::{App, WindowPolicy};
 
+const APP_NAME: &str = "HDR Image Viewer+";
+const APP_ID: &str = "HDRImageViewerPlus";
+
 fn main() {
     let preferences = settings::Preferences::load();
     i18n::init(preferences.language);
@@ -41,7 +44,7 @@ fn main() {
     };
     let first = cache::LaunchImage::begin(paths.first());
     let policy = WindowPolicy::new()
-        .title(tr!(RustTitle))
+        .title(APP_NAME)
         .theme(preferences.theme)
         .client_size(1305.0, 832.0);
     let result = App::run_component_with_policy::<viewer::Viewer>(
@@ -58,7 +61,7 @@ fn main() {
             MessageBoxW(
                 None,
                 &HSTRING::from(message),
-                &HSTRING::from(tr!(RustTitle)),
+                &HSTRING::from(APP_NAME),
                 MB_ICONERROR,
             )
         };

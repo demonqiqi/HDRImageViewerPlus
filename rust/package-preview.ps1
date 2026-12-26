@@ -5,7 +5,7 @@ param(
     [string]$Toolchain = '1.100.1',
     [switch]$Release,
     [switch]$KeepWork,
-    # An explicit destination belongs to the caller (package-msix.ps1).
+    # An explicit destination belongs to the caller.
     [string]$StageTo
 )
 
@@ -16,21 +16,14 @@ $root = Join-Path $PSScriptRoot 'target\packages'
 $stage = if ($StageTo) { [IO.Path]::GetFullPath($StageTo, $PWD.Path) } else { Join-Path $root $id }
 if (Test-Path -LiteralPath $stage) { throw "Staging directory already exists: $stage" }
 try {
-    $oldPeVersion = $env:HDR_VIEWER_VERSION
-    try {
-        if ($Release) {
-            [xml]$official = Get-Content -Raw -LiteralPath (Join-Path $repo 'Package.appxmanifest')
-            $env:HDR_VIEWER_VERSION = $official.Package.Identity.Version
-            & (Join-Path $repo 'eng\verify-codecs.ps1') -Platform x64
-        }
-        $exe = & (Join-Path $PSScriptRoot 'build.ps1') -Toolchain $Toolchain -StageTo $stage
-    } finally {
-        $env:HDR_VIEWER_VERSION = $oldPeVersion
+    if ($Release) {
+        & (Join-Path $repo 'eng\verify-codecs.ps1') -Platform x64
     }
+    $exe = & (Join-Path $PSScriptRoot 'build.ps1') -Toolchain $Toolchain -StageTo $stage
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'No staged executable.' }
     # Keep Cargo's output separate. Both packages use the release executable
     # name, which also affects first-flyout focus on some desktop configurations.
-    $appName = 'HdrImageViewer.exe'
+    $appName = 'HDRImageViewerPlus.exe'
     Rename-Item -LiteralPath $exe -NewName $appName -ErrorAction Stop
     $codecDir = Join-Path $stage 'encoders\x64'
     foreach ($name in 'HdrImageViewer.Native.dll','libheif.dll','libuhdr.dll','libheif-uhdr.dll','libavif-16.dll','libyuv.dll','libjxl.dll','libjxl_threads.dll') {
@@ -58,9 +51,8 @@ try {
     if (!$version) { throw 'Missing package version.' }
     if ($Release) {
         $info = (Get-Item -LiteralPath (Join-Path $stage $appName)).VersionInfo
-        if ($official.Package.Identity.Version -ne "$version.0" -or
-            $info.FileVersion -ne "$version.0" -or $info.ProductVersion -ne "$version.0") {
-            throw 'Cargo, Store and executable versions must match.'
+        if ($info.FileVersion -ne "$version.0" -or $info.ProductVersion -ne "$version.0") {
+            throw 'Cargo and executable versions must match.'
         }
         Copy-Item -LiteralPath (Join-Path $repo 'eng\codecs.lock.json') -Destination $codecDir
     }
@@ -88,8 +80,8 @@ try {
     }
     Copy-Item -LiteralPath $instructions -Destination $stage
     $target = New-Item -ItemType Directory -Path (Join-Path $repo 'artifacts') -Force
-    $zipName = if ($Release) { "HdrImageViewer-$version-win-x64-portable.zip" }
-        else { "HDRImageViewer-Rust-$version-win-x64-preview-$($id.Substring(0,8)).zip" }
+    $zipName = if ($Release) { "HDRImageViewerPlus-$version-win-x64-portable.zip" }
+        else { "HDRImageViewerPlus-$version-win-x64-preview-$($id.Substring(0,8)).zip" }
     $zip = Join-Path $target.FullName $zipName
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)

@@ -140,15 +140,7 @@ fn main() {
     }
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     fs::write(out_dir.join("resources.rs"), out).unwrap();
-    println!("cargo:rerun-if-env-changed=HDR_VIEWER_VERSION");
-    let display_version = match env::var("HDR_VIEWER_VERSION")
-        .ok()
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty())
-    {
-        Some(v) => v,
-        None => format!("Rust Preview {}", env::var("CARGO_PKG_VERSION").unwrap()),
-    };
+    let display_version = env::var("CARGO_PKG_VERSION").unwrap();
     println!("cargo:rustc-env=HDR_VIEWER_DISPLAY_VERSION={display_version}");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         compile_windows_resources(&out_dir);
@@ -356,10 +348,7 @@ fn compile_windows_resources(out_dir: &Path) {
     fs::copy("../app.manifest", out_dir.join("app.manifest"))
         .expect("failed to stage ../app.manifest for rc.exe");
 
-    let raw_version = env::var("HDR_VIEWER_VERSION")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| env::var("CARGO_PKG_VERSION").unwrap());
+    let raw_version = env::var("CARGO_PKG_VERSION").unwrap();
     let ([v0, v1, v2, v3], version_str) = parse_pe_version(&raw_version);
 
     let rc_script = format!(
@@ -380,11 +369,11 @@ BEGIN\r\n\
         BLOCK \"040904B0\"\r\n\
         BEGIN\r\n\
             VALUE \"CompanyName\", \"LinYuSen\"\r\n\
-            VALUE \"FileDescription\", \"HDR Image Viewer\"\r\n\
+            VALUE \"FileDescription\", \"HDR Image Viewer+\"\r\n\
             VALUE \"FileVersion\", \"{version_str}\"\r\n\
-            VALUE \"InternalName\", \"HdrImageViewer.exe\"\r\n\
-            VALUE \"OriginalFilename\", \"HdrImageViewer.exe\"\r\n\
-            VALUE \"ProductName\", \"HDR Image Viewer\"\r\n\
+            VALUE \"InternalName\", \"HDRImageViewerPlus.exe\"\r\n\
+            VALUE \"OriginalFilename\", \"HDRImageViewerPlus.exe\"\r\n\
+            VALUE \"ProductName\", \"HDR Image Viewer+\"\r\n\
             VALUE \"ProductVersion\", \"{version_str}\"\r\n\
         END\r\n\
     END\r\n\

@@ -174,7 +174,7 @@ fn marker() -> &'static HSTRING {
         crate::settings::Preferences::path()
             .and_then(|p| std::path::absolute(p).ok())
             .hash(&mut hash);
-        HSTRING::from(format!("HDRImageViewer.Rust.{:016x}", hash.finish()))
+        HSTRING::from(format!("{}.{:016x}", crate::APP_ID, hash.finish()))
     })
 }
 
