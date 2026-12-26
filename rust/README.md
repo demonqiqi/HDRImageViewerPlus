@@ -1,10 +1,10 @@
-# HDR Image Viewer · Rust 2.0
+# HDR Image Viewer+ · Rust 开发说明
 
-正式版从仓库根目录运行 `.\rust\package-msix.ps1 -Release`，将 ZIP 输出到 `artifacts`，未签名商店包输出到 `AppPackages`。仅生成正式版 ZIP 可运行 `.\rust\package-preview.ps1 -Release`。两者均要求 Cargo 与商店清单版本一致。下文的预览包和对照结果记录开发过程，“正式版”在历史对照中指 C# 1.0.50。
+Plus 以 [上游 Rust v2.0.5](https://github.com/linyusenzz/HDRImageViewer/releases/tag/v2.0.5) 为基线。GitHub Actions 从仓库根目录运行 `.\rust\package-preview.ps1 -Release`，在 `artifacts/` 下生成 ZIP，校验 Cargo 与 EXE 版本及归档内容。下文保留上游 Rust 的测试方法与历史对照结果，其中旧版测试使用上游单独发布的 C# 1.0.50。
 
 预览包 `5ff7d56f` 的[桌面回归、iPhone 16 Pro 实拍画质与性能数据](../PROGRESS.md#最新预览包验证结果)已更新。旧包数据用于历史对照。
 
-这一分支保留仓库根目录的 C# 1.0.50，独立运行的 Rust 查看器在 `rust/` 下。它使用 Windows Reactor 0.101.0、WinUI 3、D3D11 和 FP16 scRGB 交换链。[正式版功能对照](PARITY.md)列出当前已验证的能力、限制和待迁移项。
+Rust 查看器位于 `rust/`，使用 Windows Reactor 0.101.0、WinUI 3、D3D11 和 FP16 scRGB 交换链。[上游功能对照](PARITY.md)记录上游验证的能力和限制。
 
 [预览包 3b7a5f66](PARITY.md#预览包-3b7a5f66)记录了 [HEIC 和 AVIF 桌面实测](PARITY.md#heic-和-avif-桌面实测)、[Apple 增益图与实拍样片](PARITY.md#apple-增益图与实拍样片)、[双层解码与预加载](PARITY.md#双层解码与预加载)、[批量拖放和动态照片](PARITY.md#批量拖放和动态照片)。
 
@@ -12,31 +12,29 @@
 
 ## 在 Windows x64 上运行
 
-需要 Rust MSVC 工具链、Visual Studio C++ 生成工具、Windows SDK 和兼容的 Windows App Runtime 2.x（Reactor 目标版本 2.6.4）。脚本默认使用 rustup 工具链 1.100.1，可通过 `-Toolchain stable` 指定已安装的其他兼容版本。以下命令在仓库根目录运行。
+应用运行需要 Windows 11 24H2 或更新版本和 Windows App Runtime 2.x x64（至少 2.6.4）。GitHub Actions 使用 Rust 1.100.1 MSVC x64 和 Windows SDK。以下构建命令用于工具链已配置的 Windows 构建环境。
 
 ```powershell
 .\rust\build.ps1
 .\rust\target\release\hdr-image-viewer.exe
 ```
 
-运行 `.\rust\package-preview.ps1` 可在 `artifacts` 下生成本地测试 ZIP。脚本要求 PowerShell 7.3 或更高版本、完整编解码库和已编译的 OpenEXR 原生桥接库，会新建暂存目录并逐文件验证归档 SHA-256。请解压到独立目录，运行 `HdrImageViewer.exe`。程序名与正式版相同，切勿覆盖正式版目录。开发构建仍使用 Cargo 的 `hdr-image-viewer.exe`。此包依赖已安装的 Windows App Runtime，不含运行库安装程序，未签名。
-
-运行 `.\rust\package-msix.ps1` 会为同一次构建生成 ZIP 和未签名的开发用 MSIX。需要 Windows SDK 的 x64 MakePri 和 MakeAppx。MSIX 使用独立包标识 `LinYuSen.HDRImageViewer.RustPreview`，声明 16 种图片扩展名和 12 种语言，最低要求为 Windows 11 24H2 x64、Microsoft.WindowsAppRuntime.2 2.6.4.0 和 Microsoft.VCLibs.140.00.UWPDesktop 14.0.33728.0。脚本只打包并解包校验，不安装应用、不导入证书、不修改默认打开方式。直接试用请选 ZIP。
+便携打包要求 PowerShell 7.3 或更新版本、完整编解码库和已编译的 OpenEXR 原生桥接库。ZIP 应完整解压到独立目录，运行 `HDRImageViewerPlus.exe`。Cargo 的开发构建仍使用 `hdr-image-viewer.exe`。便携包含应用及编解码器，Windows App Runtime 由系统提供。
 
 在交互式桌面上，准备好 `winapp` 命令和正式版集成样本后，可以从仓库根目录复测打包结果。
 
 ```powershell
-$preview = .\rust\package-msix.ps1
-.\rust\test-package.ps1 -Zip $preview.Zip -Unpacked $preview.Unpacked -Integration .\artifacts\integration-1.0.50
+$portable = .\rust\package-preview.ps1 -Release
+.\rust\test-package.ps1 -Zip $portable.Zip -Integration .\artifacts\integration-1.0.50
 ```
 
-「更多选项」→「设置」支持跟随系统或选择正式版的 12 种语言。修改后可立即重启并恢复当前图片，或在下次启动时生效。设置保存在 Rust 版独立的 viewer.ini 中。Windows 文件选择器、部分系统控件和编解码库返回的诊断信息可能使用其他语言。
+「更多选项」→「设置」支持跟随系统或选择上游的 12 种语言。修改后可立即重启并恢复当前图片，或在下次启动时生效。设置保存在 `%LOCALAPPDATA%\HDRImageViewerPlus\viewer.ini`。Windows 文件选择器、部分系统控件和编解码库返回的诊断信息可能使用其他语言。
 
 构建时从项目的 `Strings/<语言>/Resources.resw` 读取正式版资源。`rust/strings/languages.txt` 定义顺序，`viewer.txt` 存放 Rust 新增文案，`labels.txt` 从译文生成快捷键及带格式名称的标签。构建会检查每种语言是否缺少条目、占位符是否一致，Rust 编译器会检查调用时的参数数量。预览包无需附带 XML。
 
-再次运行同一位置的查看器并传入图片时，预览版会尝试复用相同配置下的主窗口。无参数启动会另开空窗口。若要将图片单独打开，在预览包目录下用 `HdrImageViewer.exe --new-window "D:\照片\示例.png"`。主窗口正在选择文件或导出时，新图片会在独立窗口打开。
+再次运行同一位置的查看器并传入图片时，程序会尝试复用相同配置下的主窗口。无参数启动会另开空窗口。若要将图片单独打开，在便携包目录下用 `HDRImageViewerPlus.exe --new-window "D:\照片\示例.png"`。主窗口正在选择文件或导出时，新图片会在独立窗口打开。
 
-指定 Cargo 目标目录时以脚本输出的路径为准。可从命令行传入一个或多个图片路径，也可以拖入或用 Ctrl+O 多选。单张图片按文件夹自然顺序浏览，多张按传入顺序浏览。按 B 切换胶片栏，Home / End 跳至首尾，F5 重新读取当前图片并刷新目录。左右方向键（也可按住 Shift）、Page Up / Page Down 或滚轮翻图，移动鼠标可显示侧边箭头。按住鼠标右键或 Ctrl 滚动滚轮，可围绕指针缩放。单击右键仍打开菜单。在「设置」的「鼠标滚轮」中可将默认操作改为「放大缩小」。使用 + 和 - 或底部滑块调整大小，放大后按住左键平移。双击图片、按 0 或 Ctrl+0 适应窗口，Ctrl+1 切换到实际像素大小。底部的缩放百分比菜单还提供填充窗口和常用比例。双指捏合或张开时围绕两指中点缩放，也可在设置里关闭。手动缩放范围为 1% 到 800%，适应与填充可超出这个范围。按 **G** 可循环切换显示模式。也可在「详情」的「显示模式」下拉框中选择 SDR、Adaptive、Alternate Image 或 Gain Map。单层 HDR 会跳过增益图，普通 SDR 图片自动显示为 SDR。
+指定 Cargo 目标目录时以脚本输出的路径为准。可从命令行传入一个或多个图片路径，也可以拖入或用 Ctrl+O 多选。单张图片按文件夹自然顺序浏览，多张按传入顺序浏览。按 B 切换胶片栏，Home / End 跳至首尾，F5 重新读取当前图片并刷新目录。左右方向键（也可按住 Shift）、Page Up / Page Down 或滚轮翻图，移动鼠标可显示侧边箭头。按住鼠标右键或 Ctrl 滚动滚轮，可围绕指针缩放。单击右键仍打开菜单。在「设置」的「鼠标滚轮」中可将默认操作改为「放大缩小」。使用 + 和 - 或底部滑块调整大小，放大后按住左键平移。鼠标左键双击画面会围绕指针切换至 100%，再次双击恢复缩放和位置。可在「设置」→「交互」关闭此功能，恢复双击适应窗口。按 0 或 Ctrl+0 可适应窗口，Ctrl+1 切换到实际像素大小。底部的缩放百分比菜单还提供填充窗口和常用比例。双指捏合或张开时围绕两指中点缩放，也可在设置里关闭。手动缩放范围为 1% 到 800%，适应与填充可超出这个范围。按 **G** 可循环切换显示模式。也可在「详情」的「显示模式」下拉框中选择 SDR、Adaptive、Alternate Image 或 Gain Map。单层 HDR 会跳过增益图，普通 SDR 图片自动显示为 SDR。
 
 **整理与筛选**　从「更多选项」进入「整理与筛选」。按 1–5 评分，点 × 清除评分。可标记收藏或待删除，按拍摄时间、分辨率、文件大小或评分排序，筛选 HDR、SDR、含增益图或带标记的照片。点「应用」更新列表，点「重置」恢复原顺序。
 
@@ -90,7 +88,7 @@ PQ 和 HLG 适用于 BT.2020 PNG、JPEG XL、10 位 AVIF 和 HEIC。浮点 TIFF�
 
 选择「SDR 预览」裁剪 JPEG、PNG、GIF 或 BMP 时，后台通过 Windows 图像解码器按原图方向和色彩配置读取选区，保留 DPI。这与正式版的保存行为一致。HDR 图片的 SDR 裁剪与屏幕显示可能有色调差异。详见[裁剪与导出对照](PARITY.md#裁剪时的缩放全屏和导出)。
 
-按 **I** 显示或隐藏侧栏，按 **Alt+Enter** 打开文件详情。窄窗口下按 **Esc** 可收起浮动侧栏，不影响宽窗口的固定显示偏好。选择「详情」可查文件、解码器、HDR 信号、拍摄参数及显示模式。拍摄参数按需读取，受系统安装的元数据组件影响。Adaptive 默认使用系统峰值，也能手动设置或模拟全屏亮度限制 (ABL)。Alternate Image 显示未经显示器峰值压缩的场景。两种 HDR 模式均可调参考白。「诊断」中的渲染状态会显示屏幕亮度参数，SDR 白点按 [Windows DisplayConfig 的单位定义](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level)换算。切换屏幕或更改系统显示设置时会自动更新。
+按 **I** 显示或隐藏侧栏，按 **Alt+Enter** 打开文件详情。窄窗口下按 **Esc** 可收起浮动侧栏，不影响宽窗口的固定显示偏好。选择「详情」可查文件、解码器、HDR 信号、拍摄参数及显示模式。各分组的展开状态在翻图及重启后保留。拍摄参数按需读取，受系统安装的元数据组件影响。Adaptive 默认使用系统峰值，也能手动设置或模拟全屏亮度限制 (ABL)。Alternate Image 显示未经显示器峰值压缩的场景。两种 HDR 模式均可调参考白。「诊断」中的渲染状态会显示屏幕亮度参数，SDR 白点按 [Windows DisplayConfig 的单位定义](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-displayconfig_sdr_white_level)换算。切换屏幕或更改系统显示设置时会自动更新。
 
 展开「详情」中的「诊断」，可查看当前文件路径、解码和显示模式、色彩标记、动态照片轨道信息及 D3D11 输出尺寸。JPEG 增益图显示起始字节和长度，HEIF 显示主图与辅助图编号。重建参数来自正在显示的纹理。容器里有标记但解码失败时，面板只显示实际使用的图层和模式。
 
@@ -106,7 +104,7 @@ PQ 和 HLG 适用于 BT.2020 PNG、JPEG XL、10 位 AVIF 和 HEIC。浮点 TIFF�
 
 「色域」页显示预览的 CIE 1931 xy 分布，尚未打开图片时也可查看光谱轨迹和 D65 白点。可切换 sRGB、Display P3 和 BT.2020 边界，查看指针位置对应的 xy 坐标和色域归属。可选择忽略低于 0.01、0.1 或 1 尼特的像素。红叉代表光谱边界外的非物理色度。筛选只影响色度统计。对于含可渲染增益图的图片，开启叠加可分别查看青色 SDR、橙色 HDR 和灰色重叠区域。重叠表示处于同一个色度网格，两层亮度可能不同。「关于色域图」会根据当前模式解释单图或叠加图的读法，并提供 CIE 数据来源链接。按 F 或 F11 切换全屏，Esc 退出全屏。
 
-从「更多选项」打开「设置」或按 Ctrl+逗号。主题可跟随系统，亦可切换为亮色和暗色。Esc 返回看图。HDR 图片默认使用 Adaptive，手动选择后会记住上次的模式。Adaptive 和 Alternate Image 的参考白默认均为 203 nits，包括 Apple HDRGainMap 照片。关闭手动覆盖后立即恢复 203 nits。屏幕的 SDR 白点和峰值亮度仍由系统提供。普通 SDR 图片临时使用 SDR，不会改变 HDR 偏好。主题、快捷键、预加载、显示模式、色域、滚轮、触控缩放、胶片栏和侧栏开关保存在 `%LOCALAPPDATA%\HDRImageViewer.Rust\viewer.ini`。手动亮度和白点覆盖仅本次运行有效。设置 `HDR_VIEWER_SETTINGS_DIR` 可指定独立测试目录。
+从「更多选项」打开「设置」或按 Ctrl+逗号。主题可跟随系统，亦可切换为亮色和暗色。Esc 返回看图。HDR 图片默认使用 Adaptive，手动选择后会记住上次的模式。Adaptive 和 Alternate Image 的参考白默认均为 203 nits，包括 Apple HDRGainMap 照片。关闭手动覆盖后立即恢复 203 nits。屏幕的 SDR 白点和峰值亮度仍由系统提供。普通 SDR 图片临时使用 SDR，不会改变 HDR 偏好。主题、快捷键、预加载、显示模式、色域、滚轮、触控缩放、胶片栏和侧栏开关保存在 `%LOCALAPPDATA%\HDRImageViewerPlus\viewer.ini`。手动亮度和白点覆盖仅本次运行有效。设置 `HDR_VIEWER_SETTINGS_DIR` 可指定独立测试目录。
 
 上文列出默认按键。展开「设置」→「键盘快捷键」，可调整双图对比、锁定取景、胶片栏、侧栏、显示模式和全屏的按键，也能给分析、裁剪、导出、批量导出及前后翻图分配快捷键。点选一项后按字母键或功能键，可搭配 Ctrl 和 Shift。按退格清除、Esc 取消，重复或保留的组合会有提示。点「恢复默认快捷键」可重置所有自定义绑定。方向键、F5、F11 和内置文件操作快捷键仍然可用。
 
