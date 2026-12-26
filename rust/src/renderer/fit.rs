@@ -385,7 +385,9 @@ mod tests {
 
     #[test]
     fn fit_is_exact_and_full_source_is_required_for_output_and_analysis() {
-        let mut r = Renderer::new(701, 83).unwrap();
+        // A one-row fitted snapshot keeps the temporary zoom check independent
+        // of vertical interpolation across subpixel panorama boundaries.
+        let mut r = Renderer::new(248, 83).unwrap();
         let image = panorama();
         r.controls.prefs.mode = Mode::Alternate;
         r.load(&image).unwrap();
@@ -396,7 +398,10 @@ mod tests {
         let original = r.output_region(rect, ExportFormat::Exr).unwrap().pixels;
         r.texture.as_mut().unwrap().fit = State::Reloadable;
         r.cache_active_fit();
-        assert!(r.has_fit_frame());
+        let State::Cached(frame) = &r.texture.as_ref().unwrap().fit else {
+            panic!("fit snapshot was not cached");
+        };
+        assert_eq!(frame.fit.size, (248, 1));
         assert!(r.texture.as_ref().unwrap().strips.is_none());
         assert_eq!(r.image_size(), Some((20003, 81)));
         assert!(!r.fit_needs_source());
@@ -425,18 +430,17 @@ mod tests {
         let zoom = 1. / r.scales().unwrap().0;
         r.set_pan((0.25, 0.));
         let transient = readback_at(&r, zoom).unwrap();
-        // The temporary view resamples a three-row fit surface. Check its
-        // interior highlights and opacity with one FP16 unit of alpha tolerance;
-        // the exact fit and actual-size copies are checked separately above.
-        let (w, h) = (r.size.0 as usize, r.size.1 as usize);
-        for y in [h / 4, h / 2, h * 3 / 4] {
-            for x in [w / 4, w / 2, w * 3 / 4] {
-                let pixel = transient[y * w + x];
-                assert!(
-                    pixel[0] > 0x3c00 && pixel[3].abs_diff(0x3c00) <= 1,
-                    "cached preview at ({x}, {y}): {pixel:x?}"
-                );
-            }
+        if let Some((i, pixel)) = transient
+            .iter()
+            .enumerate()
+            .find(|(_, p)| p[0] <= 0x3c00 || p[3] != 0x3c00)
+        {
+            let width = r.size.0 as usize;
+            panic!(
+                "cached preview at ({}, {}): {pixel:x?}",
+                i % width,
+                i / width
+            );
         }
         let wrong = r
             .uploader()
