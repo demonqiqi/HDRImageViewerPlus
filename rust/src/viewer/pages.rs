@@ -31,6 +31,7 @@ pub enum Change {
     Language(Option<usize>),
     DismissRestart(crate::i18n::Language),
     Wheel(Option<usize>),
+    DoubleClickZoom(bool),
     Pinch(bool),
     Inspector(bool),
     Filmstrip(bool),
@@ -128,6 +129,7 @@ impl SettingSwitch {
 
 #[derive(Default)]
 pub(super) struct Switches {
+    double_click_zoom: SettingSwitch,
     pinch: SettingSwitch,
     inspector: SettingSwitch,
     filmstrip: SettingSwitch,
@@ -253,6 +255,7 @@ impl Viewer {
                 return Ok(());
             }
             Change::Wheel(Some(i)) => p.wheel_zoom = i == 1,
+            Change::DoubleClickZoom(v) => p.double_click_zoom = v,
             Change::Pinch(v) => p.pinch = v,
             Change::Inspector(v) => p.inspector = v,
             Change::Filmstrip(v) => p.filmstrip = v,
@@ -281,6 +284,9 @@ impl Viewer {
         // Only apply accepted changes. The writer reports filesystem errors
         // asynchronously and restart waits for a successful flush.
         save(&mut self.settings_writer, p).map_err(|e| settings_error(&e))?;
+        if !p.double_click_zoom {
+            self.double_click_restore = None;
+        }
         if p.language != self.controls.prefs.language {
             self.chrome.restart_dismissed = false;
             self.reset_restart_action();
@@ -580,6 +586,18 @@ impl Viewer {
                             &[tr!(SettingsMouseWheelNavigate), tr!(SettingsMouseWheelZoom)],
                             p.wheel_zoom as usize,
                             Change::Wheel,
+                        ),
+                    ),
+                    card(
+                        "\u{e8a3}",
+                        tr!(SettingsDoubleClickZoom),
+                        tr!(SettingsDoubleClickZoomDescription),
+                        toggle(
+                            &self.settings_switches.double_click_zoom,
+                            "DoubleClickZoomToggle",
+                            tr!(SettingsDoubleClickZoom),
+                            p.double_click_zoom,
+                            Change::DoubleClickZoom,
                         ),
                     ),
                     card(

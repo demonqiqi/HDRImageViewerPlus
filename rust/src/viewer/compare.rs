@@ -252,6 +252,7 @@ impl Viewer {
             return Err(tr!(FileChanged).into());
         }
         renderer.compare_photos(true);
+        self.double_click_restore = None;
         self.comparison = Some(Comparison {
             reference,
             tools: Default::default(),
@@ -273,6 +274,7 @@ impl Viewer {
         let anchor = self.view_anchor();
         self.moves.pair_divider.take();
         self.comparison = None;
+        self.double_click_restore = None;
         if !self.lock_view {
             self.locked_anchor = None;
         }
@@ -522,13 +524,16 @@ mod tests {
             ..Viewer::default()
         };
         let point = (90., 45.);
-        viewer
-            .pair_zoom(Zoom::Pixels(1.), point, point, true)
-            .unwrap();
+        viewer.double_click_zoom(point).unwrap();
         assert_eq!(viewer.switch_anchor(), Some((-0.125, 0.0625)));
         assert_eq!(viewer.drag_delta(12., 6., true), (0.2, 0.1));
         assert_eq!(viewer.drag_delta(12., 6., false), (0.1, 0.05));
+        viewer.double_click_zoom((30., 80.)).unwrap();
+        assert_eq!(viewer.magnification, Zoom::Fit);
+        assert_eq!(viewer.view_anchor(), Some((0., 0.)));
+        viewer.double_click_zoom(point).unwrap();
         viewer.exit_comparison().unwrap();
+        assert!(viewer.double_click_restore.is_none());
         assert_eq!(viewer.switch_anchor(), None);
         viewer.lock_view = true;
         let anchor = viewer.switch_anchor().unwrap();

@@ -140,6 +140,7 @@ pub struct Preferences {
     pub inspector_sections: InspectorSections,
     pub filmstrip: bool,
     pub wheel_zoom: bool,
+    pub double_click_zoom: bool,
     pub pinch: bool,
 }
 
@@ -188,6 +189,7 @@ impl Default for Preferences {
             inspector_sections: InspectorSections::default(),
             clip: false,
             wheel_zoom: false,
+            double_click_zoom: true,
             pinch: true,
             filmstrip: true,
         }
@@ -240,6 +242,7 @@ impl Preferences {
                 "clip" => result.clip = value == "true",
                 "pinch" => result.pinch = value != "false",
                 "wheel_zoom" => result.wheel_zoom = value == "true",
+                "double_click_zoom" => result.double_click_zoom = value != "false",
                 "filmstrip" => result.filmstrip = value != "false",
                 "inspector" => result.inspector = value != "false",
                 "inspector_sections" => {
@@ -274,12 +277,13 @@ impl Preferences {
         fs::write(
             &temp,
             format!(
-                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\ninspector_sections={}\nwheel_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n",
+                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\ninspector_sections={}\nwheel_zoom={}\ndouble_click_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n",
                 self.mode as u8,
                 self.clip,
                 self.inspector,
                 self.inspector_sections.0,
                 self.wheel_zoom,
+                self.double_click_zoom,
                 self.filmstrip,
                 self.pinch,
                 self.language.tag(),
@@ -469,9 +473,11 @@ mod tests {
             inspector_sections,
             filmstrip: false,
             wheel_zoom: true,
+            double_click_zoom: false,
             pinch: false,
         };
         assert_eq!(Preferences::parse("radius=999").loading.radius, MAX_RADIUS);
+        assert!(Preferences::parse("wheel_zoom=true").double_click_zoom);
         assert_eq!(
             Preferences::parse("inspector=false\ninspector_sections=invalid").inspector_sections,
             InspectorSections::default()

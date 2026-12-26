@@ -143,6 +143,11 @@ pub(super) struct Motion {
     displayed: f32,
 }
 
+pub(super) struct DoubleClickRestore {
+    zoom: Zoom,
+    anchor: (f32, f32),
+}
+
 impl Viewer {
     fn scales(&self) -> (f32, f32) {
         self.renderer
@@ -300,6 +305,15 @@ impl Viewer {
         if next == self.magnification {
             return Ok(());
         }
+        self.set_pointer_zoom(next, point, true)
+    }
+
+    fn set_pointer_zoom(
+        &mut self,
+        next: Zoom,
+        point: (f64, f64),
+        animate: bool,
+    ) -> Result<(), String> {
         if self.comparing() {
             return self.pair_zoom(next, point, point, point.0 < self.viewport.0 / 2.);
         }
@@ -307,7 +321,43 @@ impl Viewer {
             (point.0 / self.viewport.0) as f32 - 0.5,
             (point.1 / self.viewport.1) as f32 - 0.5,
         );
-        self.set_zoom_target(true, next, anchor)
+        self.set_zoom_target(animate, next, anchor)
+    }
+
+    pub(super) fn double_click_zoom(&mut self, point: (f64, f64)) -> Result<(), String> {
+        if self.current.is_none()
+            || self.loading
+            || self.peeking()
+            || self.viewport.0 <= 0.
+            || self.viewport.1 <= 0.
+        {
+            return Ok(());
+        }
+
+        if let Some(previous) = self.double_click_restore.take() {
+            self.zoom_motion = None;
+            self.magnification = previous.zoom;
+            self.locked_anchor = None;
+            self.error = None;
+            self.restore_view_anchor(previous.anchor);
+            return self.draw();
+        }
+
+        // Capture the displayed view when the previous zoom is still animating.
+        self.interrupt_zoom();
+        let Some(renderer) = self.renderer.as_ref() else {
+            return Ok(());
+        };
+        let Some(scales) = renderer.scales() else {
+            return Ok(());
+        };
+        let previous = DoubleClickRestore {
+            zoom: self.magnification,
+            anchor: renderer.view_anchor(self.magnification.scale(scales)),
+        };
+        self.set_pointer_zoom(Zoom::Pixels(1.), point, false)?;
+        self.double_click_restore = Some(previous);
+        Ok(())
     }
 
     pub(super) fn zoom_around(
@@ -636,5 +686,44 @@ mod tests {
         assert_eq!(Zoom::Pixels(1.).scale(scales), 1.);
         assert_eq!(Zoom::Pixels(0.).scale(scales), 0.01);
         assert_eq!(Zoom::Pixels(99.).scale(scales), 8.);
+    }
+
+    #[test]
+    fn mouse_inspection_restores_a_manual_zoom_and_pan() {
+        use crate::decode::{Image, Pixels};
+
+        let mut renderer = Renderer::new(240, 120).unwrap();
+        renderer
+            .load(&Image {
+                width: 480,
+                height: 480,
+                has_alpha: false,
+                pixels: Pixels::Rgba8(vec![255; 480 * 480 * 4]),
+            })
+            .unwrap();
+        let mut viewer = Viewer {
+            current: Some(Key::read(std::env::current_exe().unwrap()).unwrap()),
+            viewport: (240., 120.),
+            renderer: Some(renderer),
+            ..Viewer::default()
+        };
+        viewer
+            .set_zoom_target(false, Zoom::Pixels(0.75), (0.2, -0.1))
+            .unwrap();
+        let original_pan = viewer.renderer.as_ref().unwrap().pan();
+        assert_ne!(original_pan, (0., 0.));
+
+        viewer.double_click_zoom((198., 35.)).unwrap();
+        assert_eq!(viewer.magnification, Zoom::Pixels(1.));
+        let renderer = viewer.renderer.as_mut().unwrap();
+        assert_ne!(renderer.pan(), original_pan);
+        renderer.pan_by(-0.1, 0.2);
+        viewer.draw().unwrap();
+
+        viewer.double_click_zoom((30., 80.)).unwrap();
+        assert_eq!(viewer.magnification, Zoom::Pixels(0.75));
+        let restored_pan = viewer.renderer.as_ref().unwrap().pan();
+        assert!((restored_pan.0 - original_pan.0).abs() < 1e-6);
+        assert!((restored_pan.1 - original_pan.1).abs() < 1e-6);
     }
 }

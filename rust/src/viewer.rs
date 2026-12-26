@@ -108,6 +108,7 @@ pub enum Message {
     Shortcut(Action, Arc<AtomicBool>),
     ZoomSliderStep(i32),
     ZoomSlider(f32),
+    CanvasDoubleTap(Option<(f64, f64)>),
     Frame,
     RequestFrame,
     SettingsError(String),
@@ -279,6 +280,7 @@ pub struct Viewer {
     steps: i32,
     magnification: Zoom,
     zoom_motion: Option<zoom::Motion>,
+    double_click_restore: Option<zoom::DoubleClickRestore>,
     animations_enabled: bool,
     frame_now: Option<std::time::Instant>,
     frames: Option<ElementObservation>,
@@ -462,6 +464,7 @@ impl Viewer {
     fn reset_for_device_lost(&mut self) -> (Option<SurfaceBinding>, Option<PathBuf>) {
         self.cancel_worker();
         self.comparison = None;
+        self.double_click_restore = None;
         if let Some(job) = self.locator.take() {
             job.cancel();
         }
@@ -1127,6 +1130,7 @@ impl Viewer {
         }
         self.exif = None;
         self.file_name_expanded = false;
+        self.double_click_restore = None;
         self.last_export_status = None;
         self.kind = texture.kind;
         let (label, decoder) = self.kind.description(&key.path);
@@ -1562,8 +1566,24 @@ impl Viewer {
             Message::Action(Action::Escape) if self.page != Page::Image => {
                 self.go_to(ctx, Page::Image)?
             }
-            Message::Action(_) | Message::Drag(_) | Message::Wheel(..) | Message::Selected(_)
+            Message::Action(_)
+            | Message::Drag(_)
+            | Message::Wheel(..)
+            | Message::Selected(_)
+            | Message::CanvasDoubleTap(_)
                 if self.page != Page::Image => {}
+            Message::CanvasDoubleTap(point) => {
+                if self.controls.prefs.double_click_zoom
+                    && self.crop.is_none()
+                    && !self.live.active()
+                    && let Some(point) = point
+                {
+                    self.double_click_zoom(point)?;
+                } else {
+                    self.double_click_restore = None;
+                    self.handle(Message::Action(Action::Scale(Zoom::Fit)), ctx)?;
+                }
+            }
             Message::Pair(update) => self.update_pair(ctx, update)?,
             Message::Action(Action::ComparePhotos) => self.toggle_comparison(ctx)?,
             Message::Action(Action::LockView) => self.toggle_view_lock(ctx),
@@ -3109,6 +3129,10 @@ impl Component for Viewer {
             .map(|m| Rc::downgrade(&m.canvas_menu));
         let on_press = self.right_wheel_zoom.clone();
         let on_release = self.right_wheel_zoom.clone();
+        let mouse_press = self.moves.clone();
+        let mouse_release = self.moves.clone();
+        let mouse_double_tap = self.moves.clone();
+        let double_tap_sender = ctx.sender();
         let sampler = self
             .tools
             .sampler(loaded && self.inspector_visible() && self.tab != 0, ctx);
@@ -3133,6 +3157,9 @@ impl Component for Viewer {
             .capture_pointer_on_press(true)
             .on_pointer_pressed(RoutedCallback::new(move |p: PointerEventInfo| {
                 on_press.store(false, Ordering::Relaxed);
+                mouse_press.mouse_click.set(
+                    gesture::mouse_left_press(p).then_some((p.pointer_id, (p.x, p.y))),
+                );
                 press.call(if p.is_left_button_pressed {
                     Contact::Down(p.pointer_id, (p.x, p.y))
                 } else {
@@ -3157,6 +3184,15 @@ impl Component for Viewer {
                 }
             })
             .on_pointer_released(RoutedCallback::new(move |p: PointerEventInfo| {
+                if mouse_release
+                    .mouse_click
+                    .get()
+                    .is_some_and(|(id, _)| id == p.pointer_id)
+                {
+                    mouse_release
+                        .mouse_click
+                        .set(Some((p.pointer_id, (p.x, p.y))));
+                }
                 if on_release.swap(false, Ordering::Relaxed)
                     && let Some(menu) = canvas_menu.as_ref().and_then(|m| m.upgrade())
                 {
@@ -3167,7 +3203,10 @@ impl Component for Viewer {
             }))
             .on_pointer_canceled(cancel.clone())
             .on_pointer_capture_lost(cancel)
-            .on_double_tapped(action(Action::Scale(Zoom::Fit)));
+            .on_double_tapped(Callback::new(move |()| {
+                let point = mouse_double_tap.mouse_click.take().map(|(_, point)| point);
+                _ = double_tap_sender.send(Message::CanvasDoubleTap(point));
+            }));
 
         let scene = self.navigation.overlay(
             canvas,
