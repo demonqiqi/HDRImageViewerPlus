@@ -285,6 +285,10 @@ impl Renderer {
         zoom: f32,
         output: ID3D11RenderTargetView,
     ) -> WinResult<()> {
+        #[cfg(test)]
+        if self.force_heatmap_error.get() {
+            return Err(E_OUTOFMEMORY.into());
+        }
         let mut cache = self.heat.borrow_mut();
         unsafe {
             if cache.is_none() {

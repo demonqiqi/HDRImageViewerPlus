@@ -575,6 +575,8 @@ pub struct Renderer {
     hdr_available: bool,
     device_lost: Cell<bool>,
     heatmap_failed: Cell<bool>,
+    #[cfg(test)]
+    force_heatmap_error: Cell<bool>,
     constants: ID3D11Buffer,
     #[cfg(test)]
     sampler: ID3D11SamplerState,
@@ -773,6 +775,8 @@ impl Renderer {
                 hdr_available: crate::display::hdr_available().unwrap_or(false),
                 device_lost: Cell::new(false),
                 heatmap_failed: Cell::new(false),
+                #[cfg(test)]
+                force_heatmap_error: Cell::new(false),
                 constants,
                 #[cfg(test)]
                 sampler,
@@ -2912,24 +2916,16 @@ mod tests {
         .unwrap();
         let ordinary = readback(&r).unwrap();
         r.set_heatmap(true);
+        readback(&r).unwrap();
         assert!(!r.heatmap_unavailable());
-        // Force a non-device-lost error on heatmap texture creation by setting
-        // a 0x0 size only for the heatmap helper? Better: inject a broken size
-        // via a direct helper call or simulate with invalid size. Instead,
-        // verify fallback directly via render_frame_with_heatmap error path:
-        // temporarily set size to (16385, 1) which exceeds D3D11 Texture2D side
-        // so scene_buffer fails with E_INVALIDARG (non-device-lost), while swapchain
-        // backbuffer is still valid!
-        let saved_size = r.size;
-        r.size = (crate::decode::TEXTURE_SIDE + 1, 1);
-        r.render_frame(1.).unwrap();
-        r.size = saved_size;
+        assert!(r.heat.borrow().is_some());
+        r.force_heatmap_error.set(true);
+        assert_eq!(readback(&r).unwrap(), ordinary);
         assert!(r.heatmap_unavailable());
         assert!(r.heat.borrow().is_none());
         // Reset when heatmap is disabled.
         r.set_heatmap(false);
         assert!(!r.heatmap_unavailable());
-        let _ = ordinary;
     }
 
     #[test]

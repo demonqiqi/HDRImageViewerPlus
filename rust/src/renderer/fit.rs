@@ -425,7 +425,19 @@ mod tests {
         let zoom = 1. / r.scales().unwrap().0;
         r.set_pan((0.25, 0.));
         let transient = readback_at(&r, zoom).unwrap();
-        assert!(transient.iter().all(|p| p[0] > 0x3c00 && p[3] == 0x3c00));
+        // The temporary view resamples a three-row fit surface. Check its
+        // interior highlights and opacity with one FP16 unit of alpha tolerance;
+        // the exact fit and actual-size copies are checked separately above.
+        let (w, h) = (r.size.0 as usize, r.size.1 as usize);
+        for y in [h / 4, h / 2, h * 3 / 4] {
+            for x in [w / 4, w / 2, w * 3 / 4] {
+                let pixel = transient[y * w + x];
+                assert!(
+                    pixel[0] > 0x3c00 && pixel[3].abs_diff(0x3c00) <= 1,
+                    "cached preview at ({x}, {y}): {pixel:x?}"
+                );
+            }
+        }
         let wrong = r
             .uploader()
             .prepare(&Image {

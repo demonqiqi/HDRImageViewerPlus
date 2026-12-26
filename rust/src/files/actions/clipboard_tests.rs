@@ -21,7 +21,12 @@ fn package_bitmap(path: &Path) -> WinResult<IRandomAccessStream> {
     );
     let files = view.GetStorageItemsAsync()?.join()?;
     assert_eq!(files.Size()?, 1);
-    assert_eq!(files.GetAt(0)?.Path()?, HSTRING::from(path));
+    // WinRT may return the long spelling of a runner's 8.3 temp path.
+    let returned = files.GetAt(0)?.Path()?.to_os_string();
+    assert_eq!(
+        fs::canonicalize(returned).unwrap(),
+        fs::canonicalize(path).unwrap()
+    );
     let stream = view
         .GetBitmapAsync()?
         .join()?
