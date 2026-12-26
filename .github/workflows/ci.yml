@@ -1,0 +1,49 @@
+name: Windows x64 test and portable build
+
+on:
+  push:
+    branches: [plus]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    if: github.ref == 'refs/heads/plus'
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+      RUST_TOOLCHAIN: 1.100.1
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust MSVC
+        shell: pwsh
+        run: rustup toolchain install "$env:RUST_TOOLCHAIN-$env:CARGO_BUILD_TARGET" --profile minimal
+
+      - name: Build pinned codecs and OpenEXR bridge
+        uses: ./.github/actions/build-codecs
+
+      - name: Run Rust tests
+        shell: pwsh
+        env:
+          HDR_VIEWER_SETTINGS_DIR: ${{ runner.temp }}\hdr-image-viewer-plus-settings
+        run: cargo "+$env:RUST_TOOLCHAIN" test --locked --release --manifest-path rust/Cargo.toml
+
+      - name: Build and verify the portable ZIP
+        id: portable
+        shell: pwsh
+        run: |
+          $package = .\rust\package-preview.ps1 -Toolchain $env:RUST_TOOLCHAIN -Release
+          "zip=$($package.Zip)" >> $env:GITHUB_OUTPUT
+          "SHA-256: $($package.SHA256)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the portable ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.portable.outputs.zip }}
+          archive: false
+          if-no-files-found: error

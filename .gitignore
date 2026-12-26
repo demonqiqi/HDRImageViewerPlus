@@ -41,3 +41,7 @@ dist/
 # Native bridge CMake/ninja build output. Rebuild from native/HdrImageViewer.Native sources.
 native/**/build/
 /rust/target/
+/target/
+/logs/
+/tmp/
+*.tmp

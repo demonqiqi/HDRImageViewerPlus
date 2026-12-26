@@ -41,16 +41,19 @@ fn find_single_path(name: &str) -> Result<(PathBuf, bool), String> {
         let dev = if name == "HdrImageViewer.Native.dll" {
             repo.join(r"native\HdrImageViewer.Native\build\x64\Release")
                 .join(name)
-        } else if name == "libuhdr.dll" {
-            // The CLI links statically. The same pinned build produces the
-            // shared library outside the normal release bundle.
-            repo.join(r"external\_deps\codec-upgrade\build-ultrahdr-66821e0a261a")
-                .join(name)
         } else {
             repo.join("external").join(relative)
         };
         if dev.is_file() {
             return Ok((dev, true));
+        }
+        if name == "libuhdr.dll" {
+            let build = repo
+                .join(r"external\_deps\codec-upgrade\build-ultrahdr-66821e0a261a")
+                .join(name);
+            if build.is_file() {
+                return Ok((build, true));
+            }
         }
     }
     Err(format!("{} · {}", tr!(LibraryMissing), path.display()))
