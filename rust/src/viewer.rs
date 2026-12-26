@@ -23,7 +23,7 @@ use crate::{
     display::{self, Display},
     files,
     renderer::{Prepared, Renderer, Texture},
-    settings::{Controls, Headroom, Mode, Preferences},
+    settings::{Controls, Headroom, InspectorSection, Mode, Preferences},
     wheel,
 };
 use std::{
@@ -128,9 +128,8 @@ pub enum Message {
     File(actions::Update),
     Size(WindowSize),
     WindowEvent(display::WindowEvent),
-    DiagnosticsExpanded(bool),
-    ExifExpanded(bool),
-    DetailExpanded(&'static str, bool),
+    InspectorExpanded(InspectorSection, bool),
+    FileNameExpanded(bool),
     Exif(Key, String),
     CompareExif(bool),
     Pair(compare::Update),
@@ -258,14 +257,12 @@ pub struct Viewer {
     kind: crate::decode::Container,
     has_gain: bool,
     hdr: bool,
-    diagnostics_open: bool,
-    detail_expanded: std::collections::BTreeMap<&'static str, bool>,
+    file_name_expanded: bool,
     status: String,
     status_cache: std::cell::RefCell<Option<chrome::Status>>,
     format: String,
     decoder: String,
     pub(super) last_export_status: Option<String>,
-    exif_open: bool,
     exif: Option<String>,
     exif_job: Option<ComponentTask>,
     tab: usize,
@@ -680,7 +677,7 @@ impl Viewer {
             && self.crop.is_none()
             && self.inspector_visible()
             && self.tab == 0
-            && self.diagnostics_open
+            && self.inspector_section_open(InspectorSection::Diagnostics)
     }
 
     fn reset_render_status_style(&mut self) {
@@ -1129,7 +1126,7 @@ impl Viewer {
             job.cancel();
         }
         self.exif = None;
-        self.detail_expanded.remove("FileName");
+        self.file_name_expanded = false;
         self.last_export_status = None;
         self.kind = texture.kind;
         let (label, decoder) = self.kind.description(&key.path);
@@ -1672,11 +1669,15 @@ impl Viewer {
                     }
                 }
             }
-            Message::DiagnosticsExpanded(open) => self.diagnostics_open = open,
-            Message::ExifExpanded(open) => self.exif_open = open,
-            Message::DetailExpanded(id, open) => {
-                self.detail_expanded.insert(id, open);
+            Message::InspectorExpanded(section, open) => {
+                let mut prefs = self.controls.prefs;
+                if prefs.inspector_sections.is_expanded(section) != open {
+                    prefs.inspector_sections.set(section, open);
+                    self.save_preferences(ctx, prefs)?;
+                    self.controls.prefs = prefs;
+                }
             }
+            Message::FileNameExpanded(open) => self.file_name_expanded = open,
             Message::Exif(key, text) => {
                 if self.current.as_ref() == Some(&key) {
                     self.exif = Some(text);
@@ -2789,11 +2790,12 @@ fn prefetch_over_budget_skips_oversized_neighbour_and_continues_to_next() {
 
 #[test]
 fn render_status_styling_is_bounded_and_resets_on_visibility_or_theme_change() {
-    let mut viewer = Viewer {
-        diagnostics_open: true,
-        tab: 0,
-        ..Viewer::default()
-    };
+    let mut viewer = Viewer::default();
+    viewer
+        .controls
+        .prefs
+        .inspector_sections
+        .set(InspectorSection::Diagnostics, true);
     viewer.chrome.width = 1305.;
     viewer.controls.prefs.inspector = true;
 
@@ -2807,12 +2809,20 @@ fn render_status_styling_is_bounded_and_resets_on_visibility_or_theme_change() {
     assert!(!viewer.render_status_fg_styled);
 
     // Collapsing DiagnosticsExpander resets attempts cleanly.
-    viewer.diagnostics_open = false;
+    viewer
+        .controls
+        .prefs
+        .inspector_sections
+        .set(InspectorSection::Diagnostics, false);
     assert!(!viewer.next_render_status_style_attempt(true));
     assert_eq!(viewer.render_status_attempts, 0);
 
     // Expanding again succeeds once and stops scheduling.
-    viewer.diagnostics_open = true;
+    viewer
+        .controls
+        .prefs
+        .inspector_sections
+        .set(InspectorSection::Diagnostics, true);
     assert!(viewer.next_render_status_style_attempt(true));
     viewer.finish_render_status_style_attempt(true, true);
     assert!(viewer.render_status_styled);
@@ -2942,7 +2952,9 @@ impl Component for Viewer {
         self.sync_fit(ctx);
         self.sync_analysis(ctx);
         self.sync_pair_probe(ctx);
-        if ((self.inspector_visible() && self.tab == 0 && self.exif_open)
+        if ((self.inspector_visible()
+            && self.tab == 0
+            && self.inspector_section_open(InspectorSection::Exif))
             || self.comparison_exif_open())
             && !self.loading
             && self.exif.is_none()

@@ -83,6 +83,51 @@ pub enum Headroom {
     Abl,
 }
 
+// These positions are stored in viewer.ini. Keep them stable across releases.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InspectorSection {
+    File = 0,
+    Exif = 1,
+    Hdr = 2,
+    CompanionVideo = 3,
+    DisplayMode = 4,
+    Diagnostics = 5,
+}
+
+impl InspectorSection {
+    const fn bit(self) -> u8 {
+        1 << self as u8
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InspectorSections(u8);
+
+impl Default for InspectorSections {
+    fn default() -> Self {
+        Self(
+            InspectorSection::File.bit()
+                | InspectorSection::Hdr.bit()
+                | InspectorSection::CompanionVideo.bit()
+                | InspectorSection::DisplayMode.bit(),
+        )
+    }
+}
+
+impl InspectorSections {
+    pub fn is_expanded(self, section: InspectorSection) -> bool {
+        self.0 & section.bit() != 0
+    }
+
+    pub fn set(&mut self, section: InspectorSection, open: bool) {
+        if open {
+            self.0 |= section.bit();
+        } else {
+            self.0 &= !section.bit();
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Preferences {
     pub shortcuts: Shortcuts,
@@ -92,6 +137,7 @@ pub struct Preferences {
     pub mode: Mode,
     pub clip: bool,
     pub inspector: bool,
+    pub inspector_sections: InspectorSections,
     pub filmstrip: bool,
     pub wheel_zoom: bool,
     pub pinch: bool,
@@ -139,6 +185,7 @@ impl Default for Preferences {
             loading: Loading::default(),
             mode: Mode::Adaptive,
             inspector: true,
+            inspector_sections: InspectorSections::default(),
             clip: false,
             wheel_zoom: false,
             pinch: true,
@@ -195,6 +242,11 @@ impl Preferences {
                 "wheel_zoom" => result.wheel_zoom = value == "true",
                 "filmstrip" => result.filmstrip = value != "false",
                 "inspector" => result.inspector = value != "false",
+                "inspector_sections" => {
+                    if let Ok(bits) = value.parse() {
+                        result.inspector_sections = InspectorSections(bits);
+                    }
+                }
                 _ => {}
             }
         }
@@ -222,10 +274,11 @@ impl Preferences {
         fs::write(
             &temp,
             format!(
-                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\nwheel_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n",
+                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\ninspector_sections={}\nwheel_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n",
                 self.mode as u8,
                 self.clip,
                 self.inspector,
+                self.inspector_sections.0,
                 self.wheel_zoom,
                 self.filmstrip,
                 self.pinch,
@@ -397,6 +450,10 @@ mod tests {
     #[test]
     fn settings_round_trip_and_corrupt_values() {
         let path = std::env::temp_dir().join(format!("hdr-viewer-{}-test.ini", std::process::id()));
+        let mut inspector_sections = InspectorSections::default();
+        inspector_sections.set(InspectorSection::File, false);
+        inspector_sections.set(InspectorSection::Exif, true);
+        inspector_sections.set(InspectorSection::Diagnostics, true);
         let prefs = Preferences {
             shortcuts: Shortcuts::parse("67,76,66,73,71,70,65,0,0,0,0,0").unwrap(),
             language: crate::i18n::Language::parse("ja-JP"),
@@ -409,11 +466,16 @@ mod tests {
             mode: Mode::Alternate,
             clip: true,
             inspector: true,
+            inspector_sections,
             filmstrip: false,
             wheel_zoom: true,
             pinch: false,
         };
         assert_eq!(Preferences::parse("radius=999").loading.radius, MAX_RADIUS);
+        assert_eq!(
+            Preferences::parse("inspector=false\ninspector_sections=invalid").inspector_sections,
+            InspectorSections::default()
+        );
         assert_eq!(Preferences::parse("radius=0").loading.radius, 1);
         assert!(Preferences::parse("skip_cloud=corrupt").loading.skip_cloud);
         assert!(Preferences::parse("inspector=corrupt").inspector);
