@@ -19,7 +19,7 @@
 
 ## 开发
 
-`plus` 是日常开发分支，后续按上游 Rust 稳定发布标签更新。GitHub Actions 在 Windows x64 上使用 Cargo 锁定依赖，运行测试，再生成和校验便携 ZIP。可从工作流的 Artifacts 下载 ZIP，项目本地下载位置为 `artifacts/`。
+`plus` 是日常开发分支，按上游 Rust 稳定发布标签更新。日常编写代码、编译调试、自动化测试和提交都在本地完成，见 [Rust 开发说明](rust/README.md)。推送用于备份源码。正式构建时从 GitHub Actions 手动运行 Windows x64 工作流，独立测试并生成、校验便携 ZIP。下载的 ZIP 放在 `artifacts/`。
 
 版本对应关系见 [CHANGELOG.md](CHANGELOG.md)，维护规范见 [AGENTS.md](AGENTS.md)。
 

@@ -1,8 +1,6 @@
 name: Windows x64 test and portable build
 
 on:
-  push:
-    branches: [plus]
   workflow_dispatch:
 
 permissions:

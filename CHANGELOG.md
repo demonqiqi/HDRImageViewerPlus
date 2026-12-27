@@ -8,4 +8,4 @@
 - 详情侧栏在翻图和重启后恢复各分组的展开状态。
 - 程序显示为 HDR Image Viewer+，使用独立的 `%LOCALAPPDATA%\HDRImageViewerPlus` 配置目录和版本号。
 - 沿用 F11 全屏、Alt+Enter 文件详情和上游快捷键自定义。
-- 使用 Windows x64 GitHub Actions 运行 Rust 测试、构建并校验便携 ZIP。
+- 日常编译、调试及自动化测试在本地完成。正式打包时手动运行 Windows x64 GitHub Actions，独立测试、构建并校验便携 ZIP。

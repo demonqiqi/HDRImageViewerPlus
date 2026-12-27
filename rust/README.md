@@ -12,14 +12,28 @@ Rust 查看器位于 `rust/`，使用 Windows Reactor 0.101.0、WinUI 3、D3D11 
 
 ## 在 Windows x64 上运行
 
-应用运行需要 Windows 11 24H2 或更新版本和 Windows App Runtime 2.x x64（至少 2.6.4）。GitHub Actions 使用 Rust 1.100.1 MSVC x64 和 Windows SDK。以下构建命令用于工具链已配置的 Windows 构建环境。
+应用运行需要 Windows 11 24H2 或更新版本和 Windows App Runtime 2.x x64（至少 2.6.4）。本地使用 Rust stable MSVC x64、Visual Studio Build Tools 和 Windows SDK。手动触发的 GitHub Actions 独立使用 Rust 1.100.1。以下命令在仓库根目录执行。
 
 ```powershell
-.\rust\build.ps1
-.\rust\target\release\hdr-image-viewer.exe
+cargo build --locked --manifest-path rust/Cargo.toml
+& {
+    $previous = $env:HDR_VIEWER_SETTINGS_DIR
+    try {
+        $env:HDR_VIEWER_SETTINGS_DIR = "$PWD\rust\target\plus-test-settings"
+        cargo test --locked --release --manifest-path rust/Cargo.toml
+    } finally {
+        $env:HDR_VIEWER_SETTINGS_DIR = $previous
+    }
+}
 ```
 
-便携打包要求 PowerShell 7.3 或更新版本、完整编解码库和已编译的 OpenEXR 原生桥接库。ZIP 应完整解压到独立目录，运行 `HDRImageViewerPlus.exe`。Cargo 的开发构建仍使用 `hdr-image-viewer.exe`。便携包含应用及编解码器，Windows App Runtime 由系统提供。
+本地测试和试用可复用同一上游正式版 ZIP 中的编解码库。首次测试前核对 GitHub 发布包 SHA-256，确认包内 `codecs.lock.json` 与仓库的 `eng/codecs.lock.json` 一致。无需运行原版程序。
+
+1. 将包内 `encoders/x64` 中的编解码库和许可解压到 `external/encoders/x64`。
+2. 测试单独加载 OpenEXR 桥接库。在 `native/HdrImageViewer.Native/build/x64/Release` 中放置同一包的 `HdrImageViewer.Native.dll`、`libOpenEXR*.dll`、`libIex-*.dll` 和 `libIlmThread-*.dll`。该目录还需包含 `libgcc_s_seh-1.dll`、`libwinpthread-1.dll`、`libstdc++-6.dll`、`libImath-3_2.dll`、`libdeflate.dll`、`libopenjph-0.32.dll` 和 `libzstd.dll`。
+3. 运行 `.\rust\build.ps1 -Toolchain stable` 将依赖复制到 `rust/target/release/hdr-image-viewer.exe` 旁的运行目录。也可运行 `.\rust\package-preview.ps1 -Toolchain stable` 生成供本机试用的预览 ZIP。
+
+正式便携打包要求 PowerShell 7.3 或更新版本、完整编解码库和已编译的 OpenEXR 原生桥接库。Actions 按锁文件构建并校验完整依赖。ZIP 应完整解压到独立目录，运行 `HDRImageViewerPlus.exe`。便携包含应用及编解码器，Windows App Runtime 由系统提供。
 
 在交互式桌面上，准备好 `winapp` 命令和正式版集成样本后，可以从仓库根目录复测打包结果。
 
