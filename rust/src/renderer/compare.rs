@@ -25,6 +25,8 @@ pub(crate) enum CompareScale {
     Fit,
     Fill,
     Pixels,
+    // A and B may start at different Fit or Fill percentages.
+    Transition(f32),
 }
 
 #[derive(Default)]
@@ -137,14 +139,23 @@ impl Renderer {
 
     // Recompute Fit and Fill per pane. A manual percentage always means the
     // same source-to-screen pixel ratio, including the 100% inspection mode.
-    fn reference_scale(&self, pair: &Pair, texture: &Texture, scale: f32) -> f32 {
+    fn pane_scales(&self, texture: &Texture) -> Point {
         let size = self.view_size();
         let x = size.0 as f32 / texture.width;
         let y = size.1 as f32 / texture.height;
+        (x.min(y), x.max(y))
+    }
+
+    pub(crate) fn reference_scales(&self) -> Option<Point> {
+        Some(self.pane_scales(self.pair.as_ref()?.reference.as_ref()?))
+    }
+
+    fn reference_scale(&self, pair: &Pair, texture: &Texture, scale: f32) -> f32 {
         match pair.scale {
-            CompareScale::Fit => x.min(y),
-            CompareScale::Fill => x.max(y),
+            CompareScale::Fit => self.pane_scales(texture).0,
+            CompareScale::Fill => self.pane_scales(texture).1,
             CompareScale::Pixels => scale,
+            CompareScale::Transition(displayed) => displayed,
         }
     }
 
@@ -156,11 +167,16 @@ impl Renderer {
         (self.pan.0 / w, self.pan.1 / h)
     }
 
+    pub(crate) fn pan_for_anchor(&self, anchor: Point, scale: f32) -> Point {
+        let Some(image) = self.image_size() else {
+            return self.pan;
+        };
+        let (w, h) = extent(self.view_size(), image, scale);
+        (anchor.0 * w, anchor.1 * h)
+    }
+
     pub(crate) fn restore_anchor(&mut self, anchor: Point, scale: f32) {
-        if let Some(image) = self.image_size() {
-            let (w, h) = extent(self.view_size(), image, scale);
-            self.pan = (anchor.0 * w, anchor.1 * h);
-        }
+        self.pan = self.pan_for_anchor(anchor, scale);
     }
 
     // Transform a drag on A to B's viewport units. Also used twice for a

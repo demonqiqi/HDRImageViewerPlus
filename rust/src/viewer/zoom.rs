@@ -88,6 +88,7 @@ const FRAME_DELAY: Duration = Duration::from_millis(8);
 struct Pose {
     scale: f32,
     pan: (f32, f32),
+    reference: Option<f32>,
 }
 
 impl Pose {
@@ -97,6 +98,7 @@ impl Pose {
         Self {
             scale,
             pan: (axis(self.pan.0, point.0), axis(self.pan.1, point.1)),
+            reference: None,
         }
     }
 }
@@ -106,6 +108,7 @@ struct Transition {
     start: Instant,
     from: Pose,
     to: Pose,
+    anchor_reference: bool,
 }
 
 impl Transition {
@@ -117,11 +120,25 @@ impl Transition {
         let remaining = 1. - elapsed.as_secs_f32() / ZOOM_DURATION.as_secs_f32();
         let t = 1. - remaining.powi(3);
         let lerp = |a: f32, b: f32| a + (b - a) * t;
+        let scale = lerp(self.from.scale, self.to.scale);
+        let reference = self.from.reference.zip(self.to.reference);
+        // Pan is stored in B's viewport units. When A was clicked, interpolate
+        // in A's units so the source pixel stays under the cursor throughout.
+        let pan = |p, q| {
+            if self.anchor_reference
+                && let Some((a, b)) = reference
+            {
+                lerp(p * a / self.from.scale, q * b / self.to.scale) * scale / lerp(a, b)
+            } else {
+                lerp(p, q)
+            }
+        };
         Pose {
-            scale: lerp(self.from.scale, self.to.scale),
+            scale,
+            reference: reference.map(|(a, b)| lerp(a, b)),
             pan: (
-                lerp(self.from.pan.0, self.to.pan.0),
-                lerp(self.from.pan.1, self.to.pan.1),
+                pan(self.from.pan.0, self.to.pan.0),
+                pan(self.from.pan.1, self.to.pan.1),
             ),
         }
     }
@@ -132,6 +149,7 @@ impl Transition {
                 start: now,
                 from: self.sample(now),
                 to,
+                anchor_reference: false,
             };
         }
     }
@@ -140,12 +158,13 @@ impl Transition {
 pub(super) struct Motion {
     path: Transition,
     first_presentation: Instant,
-    displayed: f32,
+    displayed: Pose,
 }
 
 pub(super) struct DoubleClickRestore {
     zoom: Zoom,
     anchor: (f32, f32),
+    anchor_reference: bool,
 }
 
 impl Viewer {
@@ -162,8 +181,24 @@ impl Viewer {
         let scales = self.scales();
         self.zoom_motion.as_ref().map_or_else(
             || self.magnification.scale(scales),
-            |motion| motion.displayed,
+            |motion| motion.displayed.scale,
         ) / scales.0
+    }
+
+    pub(super) fn compare_scale(&self) -> crate::renderer::CompareScale {
+        use crate::renderer::CompareScale;
+        if let Some(scale) = self
+            .zoom_motion
+            .as_ref()
+            .and_then(|m| m.displayed.reference)
+        {
+            return CompareScale::Transition(scale);
+        }
+        match self.magnification {
+            Zoom::Fit => CompareScale::Fit,
+            Zoom::Fill => CompareScale::Fill,
+            _ => CompareScale::Pixels,
+        }
     }
 
     pub(super) fn system_animations() -> bool {
@@ -173,9 +208,13 @@ impl Viewer {
     }
 
     pub(super) fn finish_zoom(&mut self) {
-        if let Some(motion) = self.zoom_motion.take()
-            && let Some(renderer) = &mut self.renderer
-        {
+        if let Some(motion) = self.zoom_motion.take() {
+            // A subsequent gesture can query pane geometry before the next draw.
+            let scale = self.compare_scale();
+            let Some(renderer) = &mut self.renderer else {
+                return;
+            };
+            renderer.set_compare_scale(scale);
             renderer.set_pan(motion.path.to.pan);
         }
     }
@@ -183,7 +222,7 @@ impl Viewer {
     // A pinch or drag takes over from the image actually under the fingers.
     pub(super) fn interrupt_zoom(&mut self) {
         if let Some(motion) = self.zoom_motion.take() {
-            self.magnification = Zoom::at_scale(motion.displayed, self.scales().0);
+            self.magnification = Zoom::at_scale(motion.displayed.scale, self.scales().0);
         }
     }
 
@@ -201,7 +240,7 @@ impl Viewer {
             renderer.set_pan(frame.pan);
         }
         if frame != motion.path.to {
-            motion.displayed = frame.scale;
+            motion.displayed = frame;
             self.zoom_motion = Some(motion);
         }
         self.draw()
@@ -213,9 +252,7 @@ impl Viewer {
         next: Zoom,
         anchor: (f32, f32),
     ) -> Result<(), String> {
-        self.locked_anchor = None;
         let scales = self.scales();
-        let now = self.frame_now();
         let Some(renderer) = &self.renderer else {
             return Ok(());
         };
@@ -223,28 +260,42 @@ impl Viewer {
             scale: self
                 .zoom_motion
                 .as_ref()
-                .map_or_else(|| self.magnification.scale(scales), |m| m.displayed),
+                .map_or_else(|| self.magnification.scale(scales), |m| m.displayed.scale),
             pan: renderer.pan(),
+            reference: None,
         };
         let scale = next.scale(scales);
         let to = match next {
             Zoom::Fit | Zoom::Fill => Pose {
                 scale,
                 pan: (0., 0.),
+                reference: None,
             },
             Zoom::Pixels(_) | Zoom::Relative(_) => from.anchored(scale, anchor),
         };
-        if animate && self.zoom_motion.as_ref().is_some_and(|m| m.path.to == to) {
-            self.magnification = next;
-            return Ok(());
-        }
         // Intermediate scales of a compacted image would require another
         // decode. Keep its two exact cached views available even on a locked file.
         let immediate =
             renderer.has_fit_frame() || self.loading || self.live.active() || self.comparing();
+        self.apply_zoom(next, from, to, animate && !immediate, false)
+    }
+
+    fn apply_zoom(
+        &mut self,
+        next: Zoom,
+        from: Pose,
+        to: Pose,
+        animate: bool,
+        anchor_reference: bool,
+    ) -> Result<(), String> {
+        self.locked_anchor = None;
+        let now = self.frame_now();
         self.magnification = next;
+        if animate && self.zoom_motion.as_ref().is_some_and(|m| m.path.to == to) {
+            return Ok(());
+        }
         self.error = None;
-        if animate && from != to && !immediate && self.animations_enabled {
+        if animate && from != to && self.animations_enabled {
             if let Some(motion) = &mut self.zoom_motion {
                 // Never postpone the pending frame during a burst of wheel input.
                 // Coalesce any inputs that arrived before the first
@@ -258,6 +309,7 @@ impl Viewer {
                 start: now,
                 from,
                 to,
+                anchor_reference,
             };
             let first_presentation = now + FRAME_DELAY;
             let first = path.sample(first_presentation);
@@ -265,7 +317,7 @@ impl Viewer {
             self.zoom_motion = Some(Motion {
                 path,
                 first_presentation,
-                displayed: first.scale,
+                displayed: first,
             });
             return self.draw();
         }
@@ -299,29 +351,26 @@ impl Viewer {
     }
 
     pub(super) fn wheel_zoom(&mut self, delta: i32, point: (f64, f64)) -> Result<(), String> {
+        if self.comparing() {
+            self.interrupt_zoom();
+        }
         let next = self
             .magnification
             .adjusted(self.scales(), 1.06f32.powf(delta as f32 / 120.));
         if next == self.magnification {
             return Ok(());
         }
-        self.set_pointer_zoom(next, point, true)
-    }
-
-    fn set_pointer_zoom(
-        &mut self,
-        next: Zoom,
-        point: (f64, f64),
-        animate: bool,
-    ) -> Result<(), String> {
         if self.comparing() {
             return self.pair_zoom(next, point, point, point.0 < self.viewport.0 / 2.);
         }
-        let anchor = (
+        self.set_zoom_target(true, next, self.pointer_anchor(point))
+    }
+
+    fn pointer_anchor(&self, point: (f64, f64)) -> (f32, f32) {
+        (
             (point.0 / self.viewport.0) as f32 - 0.5,
             (point.1 / self.viewport.1) as f32 - 0.5,
-        );
-        self.set_zoom_target(animate, next, anchor)
+        )
     }
 
     pub(super) fn double_click_zoom(&mut self, point: (f64, f64)) -> Result<(), String> {
@@ -334,16 +383,11 @@ impl Viewer {
             return Ok(());
         }
 
-        if let Some(previous) = self.double_click_restore.take() {
-            self.zoom_motion = None;
-            self.magnification = previous.zoom;
-            self.locked_anchor = None;
-            self.error = None;
-            self.restore_view_anchor(previous.anchor);
-            return self.draw();
-        }
-
-        // Capture the displayed view when the previous zoom is still animating.
+        // Reverse from the last presented frame, even during a rapid second double-click.
+        let reference = self
+            .zoom_motion
+            .as_ref()
+            .and_then(|m| m.displayed.reference);
         self.interrupt_zoom();
         let Some(renderer) = self.renderer.as_ref() else {
             return Ok(());
@@ -351,12 +395,43 @@ impl Viewer {
         let Some(scales) = renderer.scales() else {
             return Ok(());
         };
-        let previous = DoubleClickRestore {
-            zoom: self.magnification,
-            anchor: renderer.view_anchor(self.magnification.scale(scales)),
+        let reference_scales = renderer.reference_scales();
+        let from = Pose {
+            scale: self.magnification.scale(scales),
+            pan: renderer.pan(),
+            reference: reference.or_else(|| reference_scales.map(|s| self.magnification.scale(s))),
         };
-        self.set_pointer_zoom(Zoom::Pixels(1.), point, false)?;
-        self.double_click_restore = Some(previous);
+        let left = point.0 < self.viewport.0 / 2.;
+        let anchor_reference = self.pair_view() == Some(crate::renderer::CompareView::Side)
+            && self
+                .double_click_restore
+                .as_ref()
+                .map_or(left, |r| r.anchor_reference);
+        let (next, pan, restore) = if let Some(previous) = &self.double_click_restore {
+            let pan = renderer.pan_for_anchor(previous.anchor, previous.zoom.scale(scales));
+            (previous.zoom, pan, None)
+        } else {
+            let next = Zoom::Pixels(1.);
+            let pan = if self.comparing() {
+                self.pair_zoom_pan(next, point, point, left)
+                    .unwrap_or(from.pan)
+            } else {
+                from.anchored(1., self.pointer_anchor(point)).pan
+            };
+            let previous = DoubleClickRestore {
+                zoom: self.magnification,
+                anchor: renderer.view_anchor(from.scale),
+                anchor_reference,
+            };
+            (next, pan, Some(previous))
+        };
+        let to = Pose {
+            scale: next.scale(scales),
+            pan,
+            reference: reference_scales.map(|s| next.scale(s)),
+        };
+        self.apply_zoom(next, from, to, true, anchor_reference)?;
+        self.double_click_restore = restore;
         Ok(())
     }
 
@@ -397,7 +472,7 @@ impl Viewer {
 
     pub(super) fn zoom_percent(&self) -> f64 {
         if let Some(motion) = &self.zoom_motion {
-            return f64::from(motion.displayed * 100.);
+            return f64::from(motion.displayed.scale * 100.);
         }
         let scale = self.magnification.scale(self.scales());
         if self.magnification == Zoom::Fit {
@@ -579,9 +654,15 @@ mod tests {
         let from = Pose {
             scale: 1.,
             pan: (0., 0.),
+            reference: None,
         };
         let to = from.anchored(4., (0., 0.));
-        let mut motion = Transition { start, from, to };
+        let mut motion = Transition {
+            start,
+            from,
+            to,
+            anchor_reference: false,
+        };
         assert_eq!(motion.sample(start), from);
         assert_eq!(
             motion.sample(start + Duration::from_millis(70)).scale,
@@ -603,11 +684,13 @@ mod tests {
         let from = Pose {
             scale: 1.,
             pan: (-0.02, 0.04),
+            reference: None,
         };
         let mut motion = Transition {
             start,
             from,
             to: from.anchored(2., cursor),
+            anchor_reference: false,
         };
         let mut previous = from;
         for n in 1..=16 {
@@ -705,6 +788,7 @@ mod tests {
             current: Some(Key::read(std::env::current_exe().unwrap()).unwrap()),
             viewport: (240., 120.),
             renderer: Some(renderer),
+            animations_enabled: true,
             ..Viewer::default()
         };
         viewer
@@ -713,8 +797,18 @@ mod tests {
         let original_pan = viewer.renderer.as_ref().unwrap().pan();
         assert_ne!(original_pan, (0., 0.));
 
+        let start = Instant::now();
+        viewer.frame_now = Some(start);
         viewer.double_click_zoom((198., 35.)).unwrap();
         assert_eq!(viewer.magnification, Zoom::Pixels(1.));
+        assert!((75.0..100.0).contains(&viewer.zoom_percent()));
+        viewer.frame_now = Some(start + ZOOM_DURATION / 2);
+        viewer.zoom_frame().unwrap();
+        assert_eq!(viewer.zoom_percent(), 96.875);
+        viewer.frame_now = Some(start + ZOOM_DURATION);
+        viewer.zoom_frame().unwrap();
+        assert_eq!(viewer.zoom_percent(), 100.);
+        assert!(viewer.zoom_motion.is_none());
         let renderer = viewer.renderer.as_mut().unwrap();
         assert_ne!(renderer.pan(), original_pan);
         renderer.pan_by(-0.1, 0.2);
@@ -722,8 +816,29 @@ mod tests {
 
         viewer.double_click_zoom((30., 80.)).unwrap();
         assert_eq!(viewer.magnification, Zoom::Pixels(0.75));
+        assert!((75.0..100.0).contains(&viewer.zoom_percent()));
+        viewer.frame_now = Some(start + ZOOM_DURATION * 2);
+        viewer.zoom_frame().unwrap();
+        assert!(viewer.zoom_motion.is_none());
+        assert_eq!(viewer.zoom_percent(), 75.);
         let restored_pan = viewer.renderer.as_ref().unwrap().pan();
         assert!((restored_pan.0 - original_pan.0).abs() < 1e-6);
         assert!((restored_pan.1 - original_pan.1).abs() < 1e-6);
+
+        // Reverse before the next animation finishes, without snapping to 100%.
+        viewer.double_click_zoom((150., 60.)).unwrap();
+        let first = viewer.zoom_percent();
+        viewer.double_click_zoom((150., 60.)).unwrap();
+        assert!(viewer.zoom_percent() > 75. && viewer.zoom_percent() < first);
+        viewer.frame_now = Some(start + ZOOM_DURATION * 3);
+        viewer.zoom_frame().unwrap();
+        assert_eq!(viewer.zoom_percent(), 75.);
+
+        viewer.animations_enabled = false;
+        viewer.double_click_zoom((150., 60.)).unwrap();
+        assert!(viewer.zoom_motion.is_none());
+        assert_eq!(viewer.zoom_percent(), 100.);
+        viewer.double_click_zoom((150., 60.)).unwrap();
+        assert_eq!(viewer.zoom_percent(), 75.);
     }
 }

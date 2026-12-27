@@ -421,12 +421,9 @@ impl Viewer {
     fn draw_inner(&mut self, mark_analysis_dirty: bool) -> Result<(), String> {
         self.invalidate_pair_probe();
         let zoom = self.zoom();
+        let compare_scale = self.compare_scale();
         if let Some(renderer) = &mut self.renderer {
-            renderer.set_compare_scale(match self.magnification {
-                Zoom::Fit => crate::renderer::CompareScale::Fit,
-                Zoom::Fill => crate::renderer::CompareScale::Fill,
-                _ => crate::renderer::CompareScale::Pixels,
-            });
+            renderer.set_compare_scale(compare_scale);
             renderer.controls = self.controls;
             renderer.cropping = self.crop.is_some();
             renderer.set_heatmap(self.tools.heatmap && self.crop.is_none());

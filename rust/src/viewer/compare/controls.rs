@@ -44,7 +44,7 @@ fn key_still_down(window: isize) -> bool {
 }
 
 impl Viewer {
-    pub(super) fn pair_view(&self) -> Option<CompareView> {
+    pub(in crate::viewer) fn pair_view(&self) -> Option<CompareView> {
         self.comparison.as_ref().map(|pair| {
             if pair.tools.peek.is_some() {
                 CompareView::Reference

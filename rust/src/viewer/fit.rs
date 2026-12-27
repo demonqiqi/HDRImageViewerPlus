@@ -99,7 +99,10 @@ impl Viewer {
         if self.restore.pending.is_none()
             && !self.analysis_visible()
             && self.crop.is_none()
-            && renderer.fit_exact(self.zoom())
+            // Animate from the cached preview. Only the final view determines
+            // whether we need the source, e.g. for an off-centre inspection.
+            && (renderer.fit_exact(self.zoom())
+                || (self.zoom_motion.is_some() && !renderer.fit_needs_source()))
         {
             return;
         }
