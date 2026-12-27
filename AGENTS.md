@@ -25,7 +25,6 @@
 
 ## 构建与验证
 
-- **当前暂停编译，待用户确认。** 在用户确认恢复前，只做源码审查、格式和差异检查，不执行 Cargo 检查、编译、测试、着色器生成、打包或触发 Actions。确认恢复后移除此暂停说明。
 - 本地使用 Windows x64、Rust stable MSVC、Visual Studio Build Tools 和 Windows SDK。从仓库根目录运行 `cargo build --locked --manifest-path rust/Cargo.toml`。先跑针对改动的测试，再执行 `cargo test --locked --release --manifest-path rust/Cargo.toml`。测试进程的 `HDR_VIEWER_SETTINGS_DIR` 指向 `rust/target/plus-test-settings`，保护日常配置。
 - 本地可复用同一上游正式版的 x64 编解码库，核对发布包 SHA-256 和 `eng/codecs.lock.json`。开发依赖放入忽略的 `external/encoders/x64` 和 `native/HdrImageViewer.Native/build/x64/Release`。修改 HLSL 时按 `rust/build.ps1` 的参数同步更新对应的内嵌 CSO，避免重编无关着色器。
 - 日常推送不自动运行 Actions。正式构建时在已确认推送的 `plus` 提交上手动触发 GitHub Actions，独立运行完整默认测试、编译和打包。复用 `.github/actions/build-codecs` 和 `rust/package-preview.ps1 -Release`。
