@@ -105,12 +105,7 @@ pub struct InspectorSections(u8);
 
 impl Default for InspectorSections {
     fn default() -> Self {
-        Self(
-            InspectorSection::File.bit()
-                | InspectorSection::Hdr.bit()
-                | InspectorSection::CompanionVideo.bit()
-                | InspectorSection::DisplayMode.bit(),
-        )
+        Self(InspectorSection::File.bit() | InspectorSection::Exif.bit())
     }
 }
 
@@ -448,6 +443,22 @@ mod tests {
                 .exists()
         );
         fs::remove_dir(path).unwrap();
+    }
+
+    #[test]
+    fn inspector_defaults_expand_only_file_and_exif_until_saved() {
+        use InspectorSection::*;
+        for ini in ["", "inspector=true", "inspector_sections=invalid"] {
+            let sections = Preferences::parse(ini).inspector_sections;
+            for group in [File, Exif, Hdr, CompanionVideo, DisplayMode, Diagnostics] {
+                assert_eq!(sections.is_expanded(group), matches!(group, File | Exif));
+            }
+        }
+        // Preserve saved choices, including all collapsed and the former defaults.
+        for bits in [0, 29, 63] {
+            let prefs = Preferences::parse(&format!("inspector_sections={bits}"));
+            assert_eq!(prefs.inspector_sections, InspectorSections(bits));
+        }
     }
 
     #[test]

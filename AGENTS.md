@@ -6,6 +6,7 @@
 - 以原作者 [`linyusenzz/HDRImageViewer`](https://github.com/linyusenzz/HDRImageViewer) 的 Rust 正式发布为基线。首版 Plus 2.0.1 对应上游 `v2.0.5`。
 - 工作区根目录就是 Git 根目录。Rust 工程在 `rust/`。保留构建必需的共享资源、原生 OpenEXR 桥接、编解码流程、上游署名和许可证。
 - 保留上游界面、HDR 渲染、功能和快捷键自定义。Plus 范围为鼠标双击缩放、详情侧栏分组记忆及独立程序身份。F11 全屏，Alt+Enter 文件详情，不添加 Enter 全屏。
+- 详情侧栏默认只展开「文件」和「EXIF」，其余分组收起。已有分组状态优先，翻图和重启均保留用户选择。
 
 ## Git 与文件
 
