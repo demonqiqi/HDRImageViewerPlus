@@ -201,8 +201,7 @@ impl Preferences {
         let dir = std::env::var_os("HDR_VIEWER_SETTINGS_DIR")
             .map(PathBuf::from)
             .or_else(|| {
-                std::env::var_os("LOCALAPPDATA")
-                    .map(|v| PathBuf::from(v).join(crate::APP_ID))
+                std::env::var_os("LOCALAPPDATA").map(|v| PathBuf::from(v).join(crate::APP_ID))
             })?;
         Some(dir.join("viewer.ini"))
     }
@@ -449,6 +448,29 @@ mod tests {
                 .exists()
         );
         fs::remove_dir(path).unwrap();
+    }
+
+    #[test]
+    fn inspector_groups_persist_independently() {
+        use InspectorSection::*;
+        let groups = [File, Exif, Hdr, CompanionVideo, DisplayMode, Diagnostics];
+        let path = std::env::temp_dir().join(format!("hdr-sections-{}.ini", std::process::id()));
+        let mut prefs = Preferences::default();
+        for group in groups {
+            let before = prefs.inspector_sections;
+            prefs
+                .inspector_sections
+                .set(group, !before.is_expanded(group));
+            prefs.write(&path).unwrap();
+            prefs = Preferences::parse(&fs::read_to_string(&path).unwrap());
+            for other in groups {
+                assert_eq!(
+                    prefs.inspector_sections.is_expanded(other),
+                    before.is_expanded(other) ^ (group == other)
+                );
+            }
+        }
+        fs::remove_file(path).unwrap();
     }
 
     #[test]

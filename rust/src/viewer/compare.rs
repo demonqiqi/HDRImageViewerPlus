@@ -531,6 +531,13 @@ mod tests {
         viewer.double_click_zoom((30., 80.)).unwrap();
         assert_eq!(viewer.magnification, Zoom::Fit);
         assert_eq!(viewer.view_anchor(), Some((0., 0.)));
+        // B has twice the resolution of A. Use B's local coordinates and scale.
+        viewer.double_click_zoom((210., 45.)).unwrap();
+        assert_eq!(viewer.magnification, Zoom::Pixels(1.));
+        assert_eq!(viewer.view_anchor(), Some((-0.1875, 0.09375)));
+        viewer.double_click_zoom(point).unwrap();
+        assert_eq!(viewer.magnification, Zoom::Fit);
+        assert_eq!(viewer.view_anchor(), Some((0., 0.)));
         viewer.double_click_zoom(point).unwrap();
         viewer.exit_comparison().unwrap();
         assert!(viewer.double_click_restore.is_none());

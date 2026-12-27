@@ -250,5 +250,14 @@ mod tests {
             resolve(cleared, key(0x7a, InputModifiers::NONE)),
             Some(Action::Fullscreen)
         ));
+        assert!(resolve(cleared, key(VirtualKey::ENTER.0, InputModifiers::NONE)).is_none());
+        assert!(matches!(
+            resolve(cleared, key(VirtualKey::ENTER.0, InputModifiers::ALT)),
+            Some(Action::File(actions::Command::Info))
+        ));
+        assert!(matches!(
+            resolve(cleared, key(VirtualKey::ENTER.0, InputModifiers::CONTROL)),
+            Some(Action::Clean)
+        ));
     }
 }
