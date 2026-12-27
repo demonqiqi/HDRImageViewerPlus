@@ -193,12 +193,7 @@ impl Default for Preferences {
 
 impl Preferences {
     pub(crate) fn path() -> Option<PathBuf> {
-        let dir = std::env::var_os("HDR_VIEWER_SETTINGS_DIR")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("LOCALAPPDATA").map(|v| PathBuf::from(v).join(crate::APP_ID))
-            })?;
-        Some(dir.join("viewer.ini"))
+        crate::plus::portable::settings_path()
     }
     pub fn load() -> Self {
         Self::path()

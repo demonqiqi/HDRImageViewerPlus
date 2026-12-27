@@ -42,7 +42,7 @@ $portable = .\rust\package-preview.ps1 -Release
 .\rust\test-package.ps1 -Zip $portable.Zip -Integration .\artifacts\integration-1.0.50
 ```
 
-「更多选项」→「设置」支持跟随系统或选择上游的 12 种语言。修改后可立即重启并恢复当前图片，或在下次启动时生效。设置保存在 `%LOCALAPPDATA%\HDRImageViewerPlus\viewer.ini`。Windows 文件选择器、部分系统控件和编解码库返回的诊断信息可能使用其他语言。
+「更多选项」→「设置」支持跟随系统或选择上游的 12 种语言。修改后可立即重启并恢复当前图片，或在下次启动时生效。设置保存在 EXE 旁的 `config\viewer.ini`。Windows 文件选择器、部分系统控件和编解码库返回的诊断信息可能使用其他语言。
 
 构建时从项目的 `Strings/<语言>/Resources.resw` 读取正式版资源。`rust/strings/languages.txt` 定义顺序，`viewer.txt` 存放 Rust 新增文案，`labels.txt` 从译文生成快捷键及带格式名称的标签。构建会检查每种语言是否缺少条目、占位符是否一致，Rust 编译器会检查调用时的参数数量。预览包无需附带 XML。
 
@@ -118,7 +118,7 @@ PQ 和 HLG 适用于 BT.2020 PNG、JPEG XL、10 位 AVIF 和 HEIC。浮点 TIFF�
 
 「色域」页显示预览的 CIE 1931 xy 分布，尚未打开图片时也可查看光谱轨迹和 D65 白点。可切换 sRGB、Display P3 和 BT.2020 边界，查看指针位置对应的 xy 坐标和色域归属。可选择忽略低于 0.01、0.1 或 1 尼特的像素。红叉代表光谱边界外的非物理色度。筛选只影响色度统计。对于含可渲染增益图的图片，开启叠加可分别查看青色 SDR、橙色 HDR 和灰色重叠区域。重叠表示处于同一个色度网格，两层亮度可能不同。「关于色域图」会根据当前模式解释单图或叠加图的读法，并提供 CIE 数据来源链接。按 F 或 F11 切换全屏，Esc 退出全屏。
 
-从「更多选项」打开「设置」或按 Ctrl+逗号。主题可跟随系统，亦可切换为亮色和暗色。Esc 返回看图。HDR 图片默认使用 Adaptive，手动选择后会记住上次的模式。Adaptive 和 Alternate Image 的参考白默认均为 203 nits，包括 Apple HDRGainMap 照片。关闭手动覆盖后立即恢复 203 nits。屏幕的 SDR 白点和峰值亮度仍由系统提供。普通 SDR 图片临时使用 SDR，不会改变 HDR 偏好。主题、快捷键、预加载、显示模式、色域、滚轮、触控缩放、胶片栏和侧栏开关保存在 `%LOCALAPPDATA%\HDRImageViewerPlus\viewer.ini`。手动亮度和白点覆盖仅本次运行有效。设置 `HDR_VIEWER_SETTINGS_DIR` 可指定独立测试目录。
+从「更多选项」打开「设置」或按 Ctrl+逗号。主题可跟随系统，亦可切换为亮色和暗色。Esc 返回看图。HDR 图片默认使用 Adaptive，手动选择后会记住上次的模式。Adaptive 和 Alternate Image 的参考白默认均为 203 nits，包括 Apple HDRGainMap 照片。关闭手动覆盖后立即恢复 203 nits。屏幕的 SDR 白点和峰值亮度仍由系统提供。普通 SDR 图片临时使用 SDR，不会改变 HDR 偏好。主题、快捷键、预加载、显示模式、色域、滚轮、触控缩放、胶片栏和侧栏开关保存在 EXE 旁的 `config\viewer.ini`。手动亮度和白点覆盖仅本次运行有效。设置 `HDR_VIEWER_SETTINGS_DIR` 可指定独立测试目录。
 
 上文列出默认按键。展开「设置」→「键盘快捷键」，可调整双图对比、锁定取景、胶片栏、侧栏、显示模式和全屏的按键，也能给分析、裁剪、导出、批量导出及前后翻图分配快捷键。点选一项后按字母键或功能键，可搭配 Ctrl 和 Shift。按退格清除、Esc 取消，重复或保留的组合会有提示。点「恢复默认快捷键」可重置所有自定义绑定。方向键、F5、F11 和内置文件操作快捷键仍然可用。
 

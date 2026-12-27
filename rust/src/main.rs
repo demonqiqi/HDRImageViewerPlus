@@ -20,6 +20,7 @@ mod jxl;
 mod motion;
 mod native;
 mod overflow;
+mod plus;
 mod renderer;
 mod settings;
 mod viewer;

@@ -24,6 +24,8 @@ TestResults/
 _debug_*.png
 _probe_*.png
 artifacts/
+/config/
+/rust/config/
 dump/
 tmp_store_listing/
 .claude/
