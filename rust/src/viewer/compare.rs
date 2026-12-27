@@ -505,24 +505,26 @@ impl Viewer {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
+    use crate::decode::{Image, Pixels};
 
-    #[test]
-    fn zoom_on_reference_preserves_the_pointer_and_locked_switch_preserves_the_centre() {
-        use crate::decode::{Image, Pixels};
-        let image = |width: u32| Image {
+    fn image(width: u32) -> Image {
+        Image {
             width,
             height: width,
             has_alpha: false,
             pixels: Pixels::Rgba8(vec![255; (width * width * 4) as usize]),
-        };
+        }
+    }
+
+    pub(in crate::viewer) fn paired_viewer() -> Viewer {
         let key = Key::read(std::env::current_exe().unwrap()).unwrap();
         let mut r = Renderer::new(240, 120).unwrap();
         r.load(&image(240)).unwrap();
         r.compare_photos(true);
         r.load(&image(480)).unwrap();
-        let mut viewer = Viewer {
+        Viewer {
             current: Some(key.clone()),
             viewport: (240., 120.),
             renderer: Some(r),
@@ -534,52 +536,20 @@ mod tests {
                 job: None,
             }),
             ..Viewer::default()
-        };
+        }
+    }
+
+    #[test]
+    fn zoom_on_reference_preserves_the_pointer_and_locked_switch_preserves_the_centre() {
+        let mut viewer = paired_viewer();
         let point = (90., 45.);
-        let start = std::time::Instant::now();
-        viewer.animations_enabled = true;
-        viewer.frame_now = Some(start);
-        viewer.double_click_zoom(point).unwrap();
-        viewer.frame_now = Some(start + Duration::from_millis(70));
-        viewer.zoom_frame().unwrap();
-        let crate::renderer::CompareScale::Transition(a) = viewer.compare_scale() else {
-            panic!("the reference pane must animate from its own fit scale");
-        };
-        assert_eq!(a, 0.9375);
-        assert_eq!(viewer.zoom_percent(), 90.625);
-        let r = viewer.renderer.as_ref().unwrap();
-        let anchor = r.view_anchor(viewer.zoom() * r.scales().unwrap().0);
-        assert!((anchor.0 * 2. * a - (0.25 - 0.5 * a)).abs() < 1e-6);
-        viewer.frame_now = Some(start + Duration::from_millis(140));
-        viewer.zoom_frame().unwrap();
+        viewer
+            .pair_zoom(Zoom::Pixels(1.), point, point, true)
+            .unwrap();
         assert_eq!(viewer.switch_anchor(), Some((-0.125, 0.0625)));
         assert_eq!(viewer.drag_delta(12., 6., true), (0.2, 0.1));
         assert_eq!(viewer.drag_delta(12., 6., false), (0.1, 0.05));
-        viewer.double_click_zoom((30., 80.)).unwrap();
-        assert_eq!(viewer.magnification, Zoom::Fit);
-        assert!(
-            matches!(viewer.compare_scale(), crate::renderer::CompareScale::Transition(s) if s > 0.5 && s < 1.)
-        );
-        viewer.frame_now = Some(start + Duration::from_millis(280));
-        viewer.zoom_frame().unwrap();
-        assert!(matches!(
-            viewer.compare_scale(),
-            crate::renderer::CompareScale::Fit
-        ));
-        assert_eq!(viewer.view_anchor(), Some((0., 0.)));
-        // B has twice the resolution of A. Use B's local coordinates and scale.
-        viewer.double_click_zoom((210., 45.)).unwrap();
-        assert_eq!(viewer.magnification, Zoom::Pixels(1.));
-        assert!(viewer.zoom_motion.is_some());
-        viewer.frame_now = Some(start + Duration::from_millis(420));
-        viewer.zoom_frame().unwrap();
-        assert_eq!(viewer.view_anchor(), Some((-0.1875, 0.09375)));
-        viewer.double_click_zoom(point).unwrap();
-        assert_eq!(viewer.magnification, Zoom::Fit);
-        assert_eq!(viewer.view_anchor(), Some((0., 0.)));
-        viewer.double_click_zoom(point).unwrap();
         viewer.exit_comparison().unwrap();
-        assert!(viewer.double_click_restore.is_none());
         assert_eq!(viewer.switch_anchor(), None);
         viewer.lock_view = true;
         let anchor = viewer.switch_anchor().unwrap();

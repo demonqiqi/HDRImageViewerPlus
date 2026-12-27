@@ -1,38 +1,8 @@
 //! Coordinates are in canvas DIPs. Keep a pinch anchored to its moving
 //! midpoint, even when the two pointer updates arrive in separate messages.
 use super::*;
-use windows::Win32::UI::{
-    Input::{
-        GetCurrentInputMessageSource, IMDT_MOUSE, IMDT_UNAVAILABLE, INPUT_MESSAGE_SOURCE,
-        Pointer::GetPointerType,
-    },
-    WindowsAndMessaging::{POINTER_INPUT_TYPE, PT_MOUSE},
-};
-
 type Point = (f64, f64);
 const PAN_THRESHOLD: f64 = 3.;
-
-pub(super) fn mouse_left_press(pointer: PointerEventInfo) -> bool {
-    if !pointer.is_left_button_pressed
-        || pointer.is_right_button_pressed
-        || pointer.is_middle_button_pressed
-    {
-        return false;
-    }
-
-    // Reactor's routed press still runs in native input delivery. Its
-    // DoubleTapped callback only supplies (), after the input has been queued.
-    let mut source = INPUT_MESSAGE_SOURCE::default();
-    if unsafe { GetCurrentInputMessageSource(&mut source) }.is_ok()
-        && source.deviceType != IMDT_UNAVAILABLE
-    {
-        return source.deviceType == IMDT_MOUSE;
-    }
-
-    let mut pointer_type = POINTER_INPUT_TYPE::default();
-    unsafe { GetPointerType(pointer.pointer_id, &mut pointer_type) }.is_ok()
-        && pointer_type == PT_MOUSE
-}
 
 // Store the latest sample for each of the two contacts supported by
 // Contacts. Crop and divider drags are absolute and only need one slot.
@@ -44,7 +14,6 @@ pub(super) struct Moves {
     contacts: [Cell<Option<Sample>>; 2],
     pub observing: Cell<bool>,
     pub sampled: Cell<bool>,
-    pub mouse_click: Cell<Option<Sample>>,
     pub crop: Cell<Option<Point>>,
     pub split: Cell<Option<f32>>,
     pub pair_divider: Cell<Option<f32>>,
