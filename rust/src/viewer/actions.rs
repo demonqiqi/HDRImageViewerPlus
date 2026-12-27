@@ -703,10 +703,8 @@ impl Viewer {
                         self.chrome.narrow_inspector_requested = true;
                     }
                     self.tab = 0;
-                    self.controls
-                        .prefs
-                        .inspector_sections
-                        .set(InspectorSection::File, true);
+                    self.detail_expanded.insert("FileExpander", true);
+                    self.capture_inspector();
                     _ = ctx.run_window(|_| Message::ScrollInspectorTop);
                 }
                 self.save_preferences(ctx, self.controls.prefs)?;

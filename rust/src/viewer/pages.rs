@@ -255,7 +255,7 @@ impl Viewer {
                 return Ok(());
             }
             Change::Wheel(Some(i)) => p.wheel_zoom = i == 1,
-            Change::DoubleClickZoom(v) => p.double_click_zoom = v,
+            Change::DoubleClickZoom(v) => p.plus.double_click_zoom = v,
             Change::Pinch(v) => p.pinch = v,
             Change::Inspector(v) => p.inspector = v,
             Change::Filmstrip(v) => p.filmstrip = v,
@@ -284,7 +284,7 @@ impl Viewer {
         // Only apply accepted changes. The writer reports filesystem errors
         // asynchronously and restart waits for a successful flush.
         save(&mut self.settings_writer, p).map_err(|e| settings_error(&e))?;
-        if !p.double_click_zoom {
+        if !p.plus.double_click_zoom {
             self.double_click_restore = None;
         }
         if p.language != self.controls.prefs.language {
@@ -596,7 +596,7 @@ impl Viewer {
                             &self.settings_switches.double_click_zoom,
                             "DoubleClickZoomToggle",
                             tr!(SettingsDoubleClickZoom),
-                            p.double_click_zoom,
+                            p.plus.double_click_zoom,
                             Change::DoubleClickZoom,
                         ),
                     ),

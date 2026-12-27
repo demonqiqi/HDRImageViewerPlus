@@ -83,48 +83,9 @@ pub enum Headroom {
     Abl,
 }
 
-// These positions are stored in viewer.ini. Keep them stable across releases.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum InspectorSection {
-    File = 0,
-    Exif = 1,
-    Hdr = 2,
-    CompanionVideo = 3,
-    DisplayMode = 4,
-    Diagnostics = 5,
-}
-
-impl InspectorSection {
-    const fn bit(self) -> u8 {
-        1 << self as u8
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct InspectorSections(u8);
-
-impl Default for InspectorSections {
-    fn default() -> Self {
-        Self(InspectorSection::File.bit() | InspectorSection::Exif.bit())
-    }
-}
-
-impl InspectorSections {
-    pub fn is_expanded(self, section: InspectorSection) -> bool {
-        self.0 & section.bit() != 0
-    }
-
-    pub fn set(&mut self, section: InspectorSection, open: bool) {
-        if open {
-            self.0 |= section.bit();
-        } else {
-            self.0 &= !section.bit();
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Preferences {
+    pub plus: crate::plus::Options,
     pub shortcuts: Shortcuts,
     pub language: crate::i18n::Language,
     pub theme: WindowTheme,
@@ -132,10 +93,8 @@ pub struct Preferences {
     pub mode: Mode,
     pub clip: bool,
     pub inspector: bool,
-    pub inspector_sections: InspectorSections,
     pub filmstrip: bool,
     pub wheel_zoom: bool,
-    pub double_click_zoom: bool,
     pub pinch: bool,
 }
 
@@ -175,16 +134,15 @@ impl Controls {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            plus: Default::default(),
             shortcuts: Shortcuts::default(),
             language: Default::default(),
             theme: WindowTheme::System,
             loading: Loading::default(),
             mode: Mode::Adaptive,
             inspector: true,
-            inspector_sections: InspectorSections::default(),
             clip: false,
             wheel_zoom: false,
-            double_click_zoom: true,
             pinch: true,
             filmstrip: true,
         }
@@ -231,15 +189,9 @@ impl Preferences {
                 "clip" => result.clip = value == "true",
                 "pinch" => result.pinch = value != "false",
                 "wheel_zoom" => result.wheel_zoom = value == "true",
-                "double_click_zoom" => result.double_click_zoom = value != "false",
                 "filmstrip" => result.filmstrip = value != "false",
                 "inspector" => result.inspector = value != "false",
-                "inspector_sections" => {
-                    if let Ok(bits) = value.parse() {
-                        result.inspector_sections = InspectorSections(bits);
-                    }
-                }
-                _ => {}
+                _ => result.plus.read(key, value),
             }
         }
         result
@@ -266,17 +218,16 @@ impl Preferences {
         fs::write(
             &temp,
             format!(
-                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\ninspector_sections={}\nwheel_zoom={}\ndouble_click_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n",
+                "theme={theme}\npreload={preload}\nradius={radius}\nskip_cloud={skip_cloud}\nmode={}\nclip={}\ninspector={}\nwheel_zoom={}\nfilmstrip={}\npinch={}\nlanguage={}\nshortcuts={}\n{}",
                 self.mode as u8,
                 self.clip,
                 self.inspector,
-                self.inspector_sections.0,
                 self.wheel_zoom,
-                self.double_click_zoom,
                 self.filmstrip,
                 self.pinch,
                 self.language.tag(),
-                self.shortcuts.encode()
+                self.shortcuts.encode(),
+                self.plus,
             ),
         )
         .and_then(|()| fs::rename(&temp, path))
@@ -441,52 +392,23 @@ mod tests {
     }
 
     #[test]
-    fn inspector_defaults_expand_only_file_and_exif_until_saved() {
-        use InspectorSection::*;
+    fn plus_settings_keep_existing_choices_and_handle_missing_keys() {
+        let defaults = crate::plus::Options::default();
         for ini in ["", "inspector=true", "inspector_sections=invalid"] {
-            let sections = Preferences::parse(ini).inspector_sections;
-            for group in [File, Exif, Hdr, CompanionVideo, DisplayMode, Diagnostics] {
-                assert_eq!(sections.is_expanded(group), matches!(group, File | Exif));
-            }
+            assert_eq!(Preferences::parse(ini).plus, defaults);
         }
-        // Preserve saved choices, including all collapsed and the former defaults.
-        for bits in [0, 29, 63] {
-            let prefs = Preferences::parse(&format!("inspector_sections={bits}"));
-            assert_eq!(prefs.inspector_sections, InspectorSections(bits));
+        for bits in 0..64 {
+            let ini = format!("inspector_sections={bits}\ndouble_click_zoom=false\n");
+            let plus = Preferences::parse(&ini).plus;
+            assert_eq!(plus.to_string(), ini);
         }
-    }
-
-    #[test]
-    fn inspector_groups_persist_independently() {
-        use InspectorSection::*;
-        let groups = [File, Exif, Hdr, CompanionVideo, DisplayMode, Diagnostics];
-        let path = std::env::temp_dir().join(format!("hdr-sections-{}.ini", std::process::id()));
-        let mut prefs = Preferences::default();
-        for group in groups {
-            let before = prefs.inspector_sections;
-            prefs
-                .inspector_sections
-                .set(group, !before.is_expanded(group));
-            prefs.write(&path).unwrap();
-            prefs = Preferences::parse(&fs::read_to_string(&path).unwrap());
-            for other in groups {
-                assert_eq!(
-                    prefs.inspector_sections.is_expanded(other),
-                    before.is_expanded(other) ^ (group == other)
-                );
-            }
-        }
-        fs::remove_file(path).unwrap();
     }
 
     #[test]
     fn settings_round_trip_and_corrupt_values() {
         let path = std::env::temp_dir().join(format!("hdr-viewer-{}-test.ini", std::process::id()));
-        let mut inspector_sections = InspectorSections::default();
-        inspector_sections.set(InspectorSection::File, false);
-        inspector_sections.set(InspectorSection::Exif, true);
-        inspector_sections.set(InspectorSection::Diagnostics, true);
         let prefs = Preferences {
+            plus: Preferences::parse("inspector_sections=34\ndouble_click_zoom=false").plus,
             shortcuts: Shortcuts::parse("67,76,66,73,71,70,65,0,0,0,0,0").unwrap(),
             language: crate::i18n::Language::parse("ja-JP"),
             theme: WindowTheme::Light,
@@ -498,18 +420,11 @@ mod tests {
             mode: Mode::Alternate,
             clip: true,
             inspector: true,
-            inspector_sections,
             filmstrip: false,
             wheel_zoom: true,
-            double_click_zoom: false,
             pinch: false,
         };
         assert_eq!(Preferences::parse("radius=999").loading.radius, MAX_RADIUS);
-        assert!(Preferences::parse("wheel_zoom=true").double_click_zoom);
-        assert_eq!(
-            Preferences::parse("inspector=false\ninspector_sections=invalid").inspector_sections,
-            InspectorSections::default()
-        );
         assert_eq!(Preferences::parse("radius=0").loading.radius, 1);
         assert!(Preferences::parse("skip_cloud=corrupt").loading.skip_cloud);
         assert!(Preferences::parse("inspector=corrupt").inspector);

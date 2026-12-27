@@ -267,7 +267,7 @@ impl Viewer {
 
     fn diagnostics(&self, ctx: &ViewContext<Self>) -> View {
         let mut fields = Vec::new();
-        if self.inspector_section_open(InspectorSection::Diagnostics) {
+        if self.diagnostics_open {
             let none = tr!(WorkspaceNone);
             let still = self
                 .current
@@ -380,18 +380,12 @@ impl Viewer {
             .header(tr!(InspectorSectionDiagnostic_Header))
             .automation_id("DiagnosticsExpander")
             .automation_name(tr!(InspectorSectionDiagnostic_Header))
-            .is_expanded(self.inspector_section_open(InspectorSection::Diagnostics))
-            .on_is_expanded_changed(
-                ctx.callback(|open| Message::InspectorExpanded(InspectorSection::Diagnostics, open)),
-            )
+            .is_expanded(self.diagnostics_open)
+            .on_is_expanded_changed(ctx.callback(Message::DiagnosticsExpanded))
             .horizontal_alignment(HorizontalAlignment::Stretch)
             .horizontal_content_alignment(HorizontalAlignment::Stretch)
             .content(StackPanel::new().spacing(8.).children(fields))
             .into()
-    }
-
-    pub(super) fn inspector_section_open(&self, section: InspectorSection) -> bool {
-        self.controls.prefs.inspector_sections.is_expanded(section)
     }
 
     fn details(&self, ctx: &ViewContext<Self>) -> Vec<View> {
@@ -447,7 +441,9 @@ impl Viewer {
                     .grid_column(1)
                     .foreground(ThemeBrush::AccentText),
             ));
-        let group = |label: &'static str, id: &'static str, section, children: Vec<View>| {
+        // The release hides the details panel when changing tabs. We rebuild
+        // it, so restore each group's state by its stable, untranslated ID.
+        let group = |label: &'static str, id: &'static str, children: Vec<View>| {
             View::from(
                 Expander::new()
                     .header(label)
@@ -455,9 +451,9 @@ impl Viewer {
                     .automation_name(label)
                     .horizontal_alignment(HorizontalAlignment::Stretch)
                     .horizontal_content_alignment(HorizontalAlignment::Stretch)
-                    .is_expanded(self.inspector_section_open(section))
+                    .is_expanded(self.detail_expanded.get(id).copied().unwrap_or(true))
                     .on_is_expanded_changed(
-                        ctx.callback(move |open| Message::InspectorExpanded(section, open)),
+                        ctx.callback(move |open| Message::DetailExpanded(id, open)),
                     )
                     .content(
                         StackPanel::new()
@@ -470,11 +466,14 @@ impl Viewer {
             group(
                 tr!(InspectorSectionFile_Header),
                 "FileExpander",
-                InspectorSection::File,
                 vec![
                     {
                         let long = chrome::filename_width(&filename) > 294.;
-                        let expanded = self.file_name_expanded;
+                        let expanded = self
+                            .detail_expanded
+                            .get("FileName")
+                            .copied()
+                            .unwrap_or(false);
                         let title = self
                             .selectable_text(
                                 TextBlock::new()
@@ -511,7 +510,7 @@ impl Viewer {
                                     .grid_column(1)
                                     .vertical_alignment(VerticalAlignment::Top)
                                     .on_click(ctx.callback(move |()| {
-                                        Message::FileNameExpanded(!expanded)
+                                        Message::DetailExpanded("FileName", !expanded)
                                     }))
                                     .tooltip(label),
                                 ))
@@ -528,10 +527,8 @@ impl Viewer {
                 .header(tr!(InspectorSectionExifHeader))
                 .automation_id("ExifExpander")
                 .automation_name(tr!(InspectorSectionExifHeader))
-                .is_expanded(self.inspector_section_open(InspectorSection::Exif))
-                .on_is_expanded_changed(
-                    ctx.callback(|open| Message::InspectorExpanded(InspectorSection::Exif, open)),
-                )
+                .is_expanded(self.exif_open)
+                .on_is_expanded_changed(ctx.callback(Message::ExifExpanded))
                 .horizontal_alignment(HorizontalAlignment::Stretch)
                 .horizontal_content_alignment(HorizontalAlignment::Stretch)
                 .content(self.selectable_text(caption(exif_display(loaded, self.exif.as_deref()))))
@@ -539,7 +536,6 @@ impl Viewer {
             group(
                 tr!(InspectorSectionHdrInfoHeader),
                 "HdrInfoExpander",
-                InspectorSection::Hdr,
                 vec![
                     self.field(tr!(InspectorLabelType_Text), kind),
                     self.field(tr!(InspectorLabelCurve_Text), &curve),
@@ -566,12 +562,7 @@ impl Viewer {
             if let Some(path) = self.renderer.as_ref().and_then(Renderer::video_surface) {
                 info.push(caption(path).automation_id("CompanionVideoOutput").into());
             }
-            details.push(group(
-                tr!(Photo),
-                "CompanionVideoExpander",
-                InspectorSection::CompanionVideo,
-                info,
-            ));
+            details.push(group(tr!(Photo), "CompanionVideoExpander", info));
         }
         let mut items = vec![View::from(
             self.shortcut_scope(
@@ -738,7 +729,6 @@ impl Viewer {
         details.push(group(
             tr!(InspectorSectionDisplayMode_Header),
             "DisplayModeExpander",
-            InspectorSection::DisplayMode,
             items,
         ));
         details.push(self.diagnostics(ctx));
