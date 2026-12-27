@@ -8,4 +8,5 @@
 - 详情侧栏在翻图和重启后恢复各分组的展开状态。
 - 程序显示为 HDR Image Viewer+，使用独立的 `%LOCALAPPDATA%\HDRImageViewerPlus` 配置目录和版本号。
 - 沿用 F11 全屏、Alt+Enter 文件详情和上游快捷键自定义。
+- 修复 D3D11 软件渲染（WARP）下缩放缓存大图时临时预览局部透明的问题。仅调整原图重新载入期间的采样坐标，保留原有 HDR 色彩映射、分析和导出逻辑。
 - 日常编译、调试及自动化测试在本地完成。正式打包时手动运行 Windows x64 GitHub Actions，独立测试、构建并校验便携 ZIP。

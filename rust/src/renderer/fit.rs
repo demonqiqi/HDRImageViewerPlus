@@ -329,12 +329,13 @@ impl Renderer {
                 );
                 return Ok(());
             }
-            // Only used while the loader is restoring full image data. The first
-            // two float4 entries match the Fit shader's Transform buffer.
+            // Only used while the loader is restoring full image data.
+            // The first three entries match the Fit shader's Transform buffer.
             let mut constants = Constants::default();
             // The fit image now fills its stored texture, even on a resize.
             constants.gain_map[0] = [1., 1., 0., 0.];
             constants.gain_map[1] = layout;
+            constants.gain_map[2] = [self.size.0 as f32, self.size.1 as f32, 0., 0.];
             self.write_constants(&constants)?;
             context.PSSetShader(self.fit_shader.get().ok_or(E_POINTER)?, None);
             context.PSSetShaderResources(0, Some(&[Some(texture.view.clone())]));
@@ -385,9 +386,16 @@ mod tests {
 
     #[test]
     fn fit_is_exact_and_full_source_is_required_for_output_and_analysis() {
-        // A one-row fitted snapshot keeps the temporary zoom check independent
-        // of vertical interpolation across subpixel panorama boundaries.
-        let mut r = Renderer::new(248, 83).unwrap();
+        check_cached_fit(Renderer::new(701, 83).unwrap());
+    }
+
+    #[test]
+    fn cached_fit_is_opaque_on_warp_after_resize() {
+        let (device, context) = device(D3D_DRIVER_TYPE_WARP).unwrap();
+        check_cached_fit(Renderer::initialize(device, context, 701, 83).unwrap());
+    }
+
+    fn check_cached_fit(mut r: Renderer) {
         let image = panorama();
         r.controls.prefs.mode = Mode::Alternate;
         r.load(&image).unwrap();
@@ -401,7 +409,7 @@ mod tests {
         let State::Cached(frame) = &r.texture.as_ref().unwrap().fit else {
             panic!("fit snapshot was not cached");
         };
-        assert_eq!(frame.fit.size, (248, 1));
+        assert_eq!(frame.fit.size, (701, 3));
         assert!(r.texture.as_ref().unwrap().strips.is_none());
         assert_eq!(r.image_size(), Some((20003, 81)));
         assert!(!r.fit_needs_source());
