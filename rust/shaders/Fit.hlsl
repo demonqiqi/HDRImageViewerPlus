@@ -6,14 +6,10 @@ cbuffer Transform : register(b0)
 {
     float4 OldLayout;
     float4 NewLayout;
-    float2 ViewportSize;
 };
 
-float4 FitPSMain(float4 position : SV_POSITION) : SV_TARGET
+float4 FitPSMain(float2 uv : TEXCOORD0) : SV_TARGET
 {
-    // The viewport starts at (0, 0). Derive UVs from pixel centres so the
-    // temporary preview also works with WARP's fullscreen interpolator.
-    float2 uv = position.xy / ViewportSize;
     float2 p = (uv - NewLayout.zw) / NewLayout.xy;
     clip(min(p, 1.0 - p));
     float2 size;

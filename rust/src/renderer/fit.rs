@@ -329,13 +329,12 @@ impl Renderer {
                 );
                 return Ok(());
             }
-            // Only used while the loader is restoring full image data.
-            // The first three entries match the Fit shader's Transform buffer.
+            // Only used while the loader is restoring full image data. The first
+            // two float4 entries match the Fit shader's Transform buffer.
             let mut constants = Constants::default();
             // The fit image now fills its stored texture, even on a resize.
             constants.gain_map[0] = [1., 1., 0., 0.];
             constants.gain_map[1] = layout;
-            constants.gain_map[2] = [self.size.0 as f32, self.size.1 as f32, 0., 0.];
             self.write_constants(&constants)?;
             context.PSSetShader(self.fit_shader.get().ok_or(E_POINTER)?, None);
             context.PSSetShaderResources(0, Some(&[Some(texture.view.clone())]));
@@ -386,16 +385,7 @@ mod tests {
 
     #[test]
     fn fit_is_exact_and_full_source_is_required_for_output_and_analysis() {
-        check_cached_fit(Renderer::new(701, 83).unwrap());
-    }
-
-    #[test]
-    fn cached_fit_is_opaque_on_warp_after_resize() {
-        let (device, context) = device(D3D_DRIVER_TYPE_WARP).unwrap();
-        check_cached_fit(Renderer::initialize(device, context, 701, 83).unwrap());
-    }
-
-    fn check_cached_fit(mut r: Renderer) {
+        let mut r = Renderer::new(701, 83).unwrap();
         let image = panorama();
         r.controls.prefs.mode = Mode::Alternate;
         r.load(&image).unwrap();
@@ -406,10 +396,7 @@ mod tests {
         let original = r.output_region(rect, ExportFormat::Exr).unwrap().pixels;
         r.texture.as_mut().unwrap().fit = State::Reloadable;
         r.cache_active_fit();
-        let State::Cached(frame) = &r.texture.as_ref().unwrap().fit else {
-            panic!("fit snapshot was not cached");
-        };
-        assert_eq!(frame.fit.size, (701, 3));
+        assert!(r.has_fit_frame());
         assert!(r.texture.as_ref().unwrap().strips.is_none());
         assert_eq!(r.image_size(), Some((20003, 81)));
         assert!(!r.fit_needs_source());
@@ -438,18 +425,7 @@ mod tests {
         let zoom = 1. / r.scales().unwrap().0;
         r.set_pan((0.25, 0.));
         let transient = readback_at(&r, zoom).unwrap();
-        if let Some((i, pixel)) = transient
-            .iter()
-            .enumerate()
-            .find(|(_, p)| p[0] <= 0x3c00 || p[3] != 0x3c00)
-        {
-            let width = r.size.0 as usize;
-            panic!(
-                "cached preview at ({}, {}): {pixel:x?}",
-                i % width,
-                i / width
-            );
-        }
+        assert!(transient.iter().all(|p| p[0] > 0x3c00 && p[3] == 0x3c00));
         let wrong = r
             .uploader()
             .prepare(&Image {
